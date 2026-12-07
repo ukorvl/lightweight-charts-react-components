@@ -68,7 +68,7 @@
     "eslint-plugin-playwright": "^2.10.4",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "glob": "^11.0.3",
+    "glob": "^14.0.6",
     "globals": "^16.2.0",
     "jsdom": "^26.1.0",
     "knip": "^5.88.1",
