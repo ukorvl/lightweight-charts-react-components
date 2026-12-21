@@ -96,6 +96,22 @@ describe("release-notes helpers", () => {
       )
     ).toEqual([]);
   });
+
+  it("skips tilde fences, long fences and code spans with inner backticks", () => {
+    expect(
+      findRelativeLinks(
+        "~~~md\n[a](./a)\n```\n[b](./b)\n~~~\n````\n```\n<img src=c.png>\n````\n- `` x ` [d](./d) ``"
+      )
+    ).toEqual([]);
+    expect(findRelativeLinks("```\n[a](./a)")).toEqual([]);
+  });
+
+  it("checks links that only look like they are in code", () => {
+    expect(findRelativeLinks("- \\`[a](./a)\\` and \\\\`code`")).toEqual(["./a"]);
+    expect(findRelativeLinks("- `` lone run [b](./b) `")).toEqual(["./b"]);
+    expect(findRelativeLinks("- `open\n- [c](./c) and `closed`")).toEqual(["./c"]);
+    expect(findRelativeLinks("- item\n\n      [d](./d)")).toEqual(["./d"]);
+  });
 });
 
 describe("renderReleaseNotes", () => {
@@ -147,7 +163,33 @@ describe("renderReleaseNotes", () => {
         "2.7.0",
         REPO_URL
       )
-    ).toThrow("Use absolute URLs in [2.7.0] of lib/CHANGELOG.md: ../MIGRATION.md");
+    ).toThrow(
+      "Use absolute URLs in [2.7.0] of lib/CHANGELOG.md, or put examples in fenced code: ../MIGRATION.md"
+    );
+  });
+
+  it("appends the definitions the section references from elsewhere", () => {
+    const withFooter = (current: string, footer: string) =>
+      `${changelog({ current })}\n${footer}\n`;
+    const notes = renderReleaseNotes(
+      withFooter(
+        "### Added\n- see [guide][G] and [Docs]\n- `[code]` and [own]\n\n[own]: https://example.com/own\n",
+        "[g]: https://example.com/guide\n[docs]: https://example.com/docs\n[code]: ./code.md\n[own]: https://example.com/other\n[unused]: ./unused.md"
+      ),
+      "2.7.0",
+      REPO_URL
+    );
+
+    expect(notes).toBe(
+      `### Added\n- see [guide][G] and [Docs]\n- \`[code]\` and [own]\n\n[own]: https://example.com/own\n\n[g]: https://example.com/guide\n[docs]: https://example.com/docs\n\n**Full Changelog**: ${REPO_URL}/compare/v2.6.1...v2.7.0\n`
+    );
+    expect(() =>
+      renderReleaseNotes(
+        withFooter("### Added\n- see [guide][g]\n", "[g]: ./guide.md"),
+        "2.7.0",
+        REPO_URL
+      )
+    ).toThrow("or put examples in fenced code: ./guide.md");
   });
 });
 

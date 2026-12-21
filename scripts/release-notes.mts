@@ -20,7 +20,10 @@
  * release tag and must be `v` plus the package version; without it the package version is used.
  * Validation: the version section has entries, `[Unreleased]` has none (headings alone do not
  * count), and link targets in inline links, reference definitions and HTML `href`/`src` are
- * absolute, because relative links break on the GitHub release page. Code is not scanned.
+ * absolute, because relative links break on the GitHub release page. Fenced and inline code is
+ * not scanned; indented code is, since in a list-heavy changelog that indent is list content.
+ * Reference definitions the section uses but that live elsewhere in the changelog (a footer)
+ * are appended to the body, so its reference links resolve on the release page too.
  * Outputs: text on stdout or in `--out`; errors on stderr with exit code 1.
  * Details: only Node built-ins are used, so workflows run it right after `setup-node`, without
  * installing dependencies. The previous version comes from the changelog, not from git tags.
@@ -50,6 +53,16 @@ const LINK_TARGETS = [
   /^ {0,3}\[(?!\^)[^\]]+\]:\s*<?([^\s>]+)/gm,
   /\b(?:href|src)\s*=\s*["']?([^"'\s>]+)/gi,
 ];
+
+/** A reference definition line (not a footnote); captures the label. */
+const DEFINITION = /^ {0,3}\[(?!\^)([^\]]+)\]:/;
+
+/**
+ * Inline tokens to blank out, in CommonMark precedence: a backslash escape, a code span
+ * (closed by a backtick run of the same length on the same line), or an unmatched backtick
+ * run, which stays literal and so cannot pair with a later run.
+ */
+const INLINE_CODE = /(\\[!-/:-@[-`{-~])|(`+)(?!`)[^\n]*?(?<!`)\2(?!`)|`+/g;
 
 type PackageJson = {
   version?: unknown;
@@ -85,9 +98,75 @@ export const previousVersion = (changelog: string, version: string) => {
   return index === -1 ? undefined : versions[index + 1];
 };
 
+const blank = (text: string) => text.replace(/[^\n]/g, " ");
+
+/** `INLINE_CODE` replacer: blanks escapes and code spans, keeps unmatched backtick runs. */
+const blankCode = (match: string, escape?: string, codeRun?: string) =>
+  escape || codeRun ? blank(match) : match;
+
+/**
+ * Blanks out fenced code blocks (``` or ~~~), code spans and backslash escapes, keeping
+ * every line in place, so examples are not scanned for links or references.
+ */
+const maskCode = (markdown: string) => {
+  let fence: string | undefined;
+
+  return markdown
+    .split("\n")
+    .map(line => {
+      const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+
+      if (!fence) {
+        fence = marker;
+        return marker ? blank(line) : line.replace(INLINE_CODE, blankCode);
+      }
+      if (
+        marker?.startsWith(fence) &&
+        [...line.trim()].every(char => char === fence?.[0])
+      ) {
+        fence = undefined;
+      }
+      return blank(line);
+    })
+    .join("\n");
+};
+
+const normalizeLabel = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Maps each reference definition label to its line; the first definition wins. */
+const readDefinitions = (markdown: string) => {
+  const lines = markdown.split("\n");
+  const definitions = new Map<string, string>();
+
+  maskCode(markdown)
+    .split("\n")
+    .forEach((line, index) => {
+      const label = line.match(DEFINITION)?.[1];
+
+      if (label && !definitions.has(normalizeLabel(label))) {
+        definitions.set(normalizeLabel(label), lines[index].trim());
+      }
+    });
+
+  return definitions;
+};
+
+/** Appends definitions from elsewhere in the changelog that the body references. */
+const withReferencedDefinitions = (body: string, changelog: string) => {
+  const own = readDefinitions(body);
+  const used = new Set(
+    [...maskCode(body).matchAll(/\[([^\]]+)\]/g)].map(match => normalizeLabel(match[1]))
+  );
+  const missing = [...readDefinitions(changelog)]
+    .filter(([label]) => used.has(label) && !own.has(label))
+    .map(([, line]) => line);
+
+  return missing.length ? `${body}\n\n${missing.join("\n")}` : body;
+};
+
 /** Returns link and image targets outside code that are not absolute URLs. */
 export const findRelativeLinks = (markdown: string) => {
-  const text = markdown.replace(/(`+)[\s\S]*?\1/g, "");
+  const text = maskCode(markdown);
 
   return LINK_TARGETS.flatMap(pattern =>
     [...text.matchAll(pattern)].map(match => match[1])
@@ -106,9 +185,9 @@ export const renderReleaseNotes = (
     throw new Error(`${CHANGELOG} has no "## [${version}]" section.`);
   }
 
-  const body = sectionBody(section);
+  const entries = sectionBody(section);
 
-  if (!hasEntries(body)) {
+  if (!hasEntries(entries)) {
     throw new Error(`The [${version}] section of ${CHANGELOG} has no entries.`);
   }
   if (hasEntries(sectionBody(readChangelogSection(changelog, "Unreleased") ?? ""))) {
@@ -117,11 +196,12 @@ export const renderReleaseNotes = (
     );
   }
 
+  const body = withReferencedDefinitions(entries, changelog);
   const relative = findRelativeLinks(body);
 
   if (relative.length) {
     throw new Error(
-      `Relative links break on the GitHub release page. Use absolute URLs in [${version}] of ${CHANGELOG}: ${relative.join(", ")}`
+      `Relative links break on the GitHub release page. Use absolute URLs in [${version}] of ${CHANGELOG}, or put examples in fenced code: ${relative.join(", ")}`
     );
   }
 
