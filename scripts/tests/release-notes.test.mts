@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   findRelativeLinks,
   main,
@@ -16,16 +16,29 @@ const REPO_URL = "https://github.com/owner/repo";
 const changelog = ({ unreleased = "", current = "### Fixed\n- new fix\n" } = {}) =>
   `# Changelog\n\n## [Unreleased]\n${unreleased}\n## [2.7.0] - 2026-11-09\n${current}\n## [2.6.1] - 2026-10-31\n### Fixed\n- old fix\n`;
 
-const setupRepo = (version = "2.7.0", changelogText = changelog()) => {
-  const repo = createTempDir();
-
+const writePackage = (repo: string, version: string) =>
   writeJsonFile(path.join(repo, "lib/package.json"), {
     version,
     repository: { type: "git", url: `git+${REPO_URL}.git`, directory: "lib" },
   });
-  writeTextFile(path.join(repo, "lib/CHANGELOG.md"), changelogText);
+
+const writeChangelog = (repo: string, text: string) =>
+  writeTextFile(path.join(repo, "lib/CHANGELOG.md"), text);
+
+const setupRepo = (version = "2.7.0", changelogText = changelog()) => {
+  const repo = createTempDir();
+
+  writePackage(repo, version);
+  writeChangelog(repo, changelogText);
 
   return repo;
+};
+
+const git = (repo: string, ...args: string[]) => execFileSync("git", args, { cwd: repo });
+
+const commitAll = (repo: string, message: string) => {
+  git(repo, "add", ".");
+  git(repo, "commit", "--quiet", "-m", message);
 };
 
 const run = (repo: string, args: string[]) => {
@@ -33,6 +46,19 @@ const run = (repo: string, args: string[]) => {
   main([...args, "--repo", repo], line => lines.push(line));
   return lines.join("\n");
 };
+
+beforeAll(() => {
+  vi.stubEnv("GIT_CONFIG_GLOBAL", "/dev/null");
+  vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+  vi.stubEnv("GIT_AUTHOR_NAME", "Release Notes Test");
+  vi.stubEnv("GIT_AUTHOR_EMAIL", "release-notes@example.test");
+  vi.stubEnv("GIT_COMMITTER_NAME", "Release Notes Test");
+  vi.stubEnv("GIT_COMMITTER_EMAIL", "release-notes@example.test");
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("release-notes helpers", () => {
   it("normalizes the package repository URL", () => {
@@ -53,9 +79,22 @@ describe("release-notes helpers", () => {
   it("reports only links that are not absolute URLs", () => {
     expect(
       findRelativeLinks(
-        "[api](https://example.com/a) [mail](mailto:a@b.c) [doc](./doc.md) ![img](<img.png>) [top](#top)"
+        "[api](https://example.com/a) [cdn](//cdn.example.com/a) [mail](mailto:a@b.c) [doc](./doc.md) ![img](<img.png>) [top](#top)"
       )
     ).toEqual(["./doc.md", "img.png", "#top"]);
+  });
+
+  it("checks reference definitions and HTML links but not code", () => {
+    expect(
+      findRelativeLinks(
+        "- see [guide][g], <a href=\"./a.md\">a</a> and <img src='b.png'>[^1]\n\n[g]: ./MIGRATION.md\n[abs]: https://example.com\n[^1]: a note"
+      )
+    ).toEqual(["./MIGRATION.md", "./a.md", "b.png"]);
+    expect(
+      findRelativeLinks(
+        '- fix `items[0](x)` calls\n\n```tsx\n<a href="./x">[a](b)</a>\n```'
+      )
+    ).toEqual([]);
   });
 });
 
@@ -79,9 +118,16 @@ describe("renderReleaseNotes", () => {
     expect(() =>
       renderReleaseNotes(changelog({ current: "\n" }), "2.7.0", REPO_URL)
     ).toThrow("[2.7.0] section of lib/CHANGELOG.md has no entries");
+    expect(() =>
+      renderReleaseNotes(
+        changelog({ current: "### Fixed\n\n### Added\n" }),
+        "2.7.0",
+        REPO_URL
+      )
+    ).toThrow("[2.7.0] section of lib/CHANGELOG.md has no entries");
   });
 
-  it("rejects unreleased entries", () => {
+  it("rejects unreleased entries but not bare headings", () => {
     expect(() =>
       renderReleaseNotes(
         changelog({ unreleased: "### Fixed\n- late fix\n" }),
@@ -89,6 +135,9 @@ describe("renderReleaseNotes", () => {
         REPO_URL
       )
     ).toThrow("[Unreleased] in lib/CHANGELOG.md still has entries");
+    expect(
+      renderReleaseNotes(changelog({ unreleased: "### Fixed\n" }), "2.7.0", REPO_URL)
+    ).toContain("- new fix");
   });
 
   it("rejects relative links", () => {
@@ -154,45 +203,69 @@ describe("release-notes CLI", () => {
     expect(() => run(repo, ["preview"])).toThrow("preview needs --out <file>");
   });
 
+  it("previews only release-vX.Y.Z branches that match the package version", () => {
+    const repo = setupRepo();
+    const out = path.join(repo, "preview.md");
+
+    for (const branch of ["release-manager-fixes", "release-v2.7.0-docs", "release"]) {
+      expect(run(repo, ["preview", "--branch", branch, "--out", out])).toBe(
+        `release notes preview: ${branch} is not a release-vX.Y.Z branch, skipped`
+      );
+    }
+    expect(existsSync(out)).toBe(false);
+
+    expect(run(repo, ["preview", "--branch", "release-v2.7.0", "--out", out])).toBe(
+      `release notes preview: v2.7.0 -> ${out}`
+    );
+    expect(() =>
+      run(repo, ["preview", "--branch", "release-v2.7.1", "--out", out])
+    ).toThrow("Branch release-v2.7.1 does not match lib/package.json version 2.7.0");
+    expect(readFileSync(out, "utf8")).toContain("Branch release-v2.7.1 does not match");
+  });
+
   it("validates only version bumps when a base ref is given", () => {
     const repo = setupRepo(
       "2.6.1",
       changelog({ unreleased: "### Fixed\n- pending fix\n" })
     );
-    const git = (...args: string[]) => execFileSync("git", args, { cwd: repo });
 
-    git("init", "--quiet", "-b", "main");
-    git("add", ".");
-    git(
-      "-c",
-      "user.name=test",
-      "-c",
-      "user.email=test@example.test",
-      "commit",
-      "--quiet",
-      "-m",
-      "init"
-    );
+    git(repo, "init", "--quiet", "-b", "main");
+    commitAll(repo, "init");
 
     expect(run(repo, ["check", "--base", "HEAD"])).toBe(
-      "release notes: lib/package.json is still 2.6.1 at HEAD, skipped"
+      "release notes: lib/package.json is still 2.6.1 at the merge base with HEAD, skipped"
     );
     expect(() => run(repo, ["check"])).toThrow(
       "[Unreleased] in lib/CHANGELOG.md still has entries"
     );
 
-    writeJsonFile(path.join(repo, "lib/package.json"), {
-      version: "2.7.0",
-      repository: `${REPO_URL}.git`,
-    });
+    writePackage(repo, "2.7.0");
     expect(() => run(repo, ["check", "--base", "HEAD"])).toThrow("still has entries");
 
-    writeTextFile(path.join(repo, "lib/CHANGELOG.md"), changelog());
+    writeChangelog(repo, changelog());
     expect(run(repo, ["check", "--base", "HEAD"])).toBe(
       "release notes: [2.7.0] section of lib/CHANGELOG.md is valid"
     );
     expect(() => run(repo, ["check", "--base", "missing-ref"])).toThrow(
-      "Cannot read lib/package.json at missing-ref"
+      "git merge-base missing-ref HEAD failed"
+    );
+  });
+
+  it("skips a branch cut before the base released a new version", () => {
+    const repo = setupRepo("2.6.1", changelog());
+
+    git(repo, "init", "--quiet", "-b", "main");
+    commitAll(repo, "init");
+    git(repo, "checkout", "--quiet", "-b", "feature");
+    writeChangelog(repo, changelog({ unreleased: "### Fixed\n- feature fix\n" }));
+    commitAll(repo, "fix: feature");
+    git(repo, "checkout", "--quiet", "main");
+    writePackage(repo, "2.7.0");
+    commitAll(repo, "chore: v2.7.0");
+    git(repo, "checkout", "--quiet", "feature");
+
+    expect(run(repo, ["check", "--base", "main"])).toBe(
+      "release notes: lib/package.json is still 2.6.1 at the merge base with main, skipped"
     );
   });
 

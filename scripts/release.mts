@@ -52,6 +52,7 @@ const RELEASE_FILES = [
 /** Validation run by `check`; skill recipes are added when `skills/` differs from main. */
 const CHECKS: Array<[name: string, npmArgs: string[]]> = [
   ["versions", ["run", "check:versions-in-sync"]],
+  ["release notes", ["run", "check:release-notes"]],
   ["format", ["run", "format"]],
   ["lint", ["run", "lint"]],
   ["typecheck", ["run", "typecheck"]],

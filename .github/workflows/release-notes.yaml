@@ -15,7 +15,8 @@ concurrency:
 jobs:
   pr-release-notes:
     name: Generate Release Notes on PR
-    if: startsWith(github.head_ref, 'release')
+    # Cheap prefilter; the preview step matches the exact release-vX.Y.Z name.
+    if: startsWith(github.head_ref, 'release-v')
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -34,13 +35,18 @@ jobs:
         with:
           node-version-file: ".nvmrc"
 
+      # Writes nothing for a branch that is not release-vX.Y.Z. The file is in the workspace
+      # so the next step can test for it with hashFiles.
       - name: Render release notes preview
-        run: node scripts/release-notes.mts preview --out "$RUNNER_TEMP/release-notes-preview.md"
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: node scripts/release-notes.mts preview --branch "$HEAD_REF" --out release-notes-preview.md
 
       # Also runs after a failed render: the preview file then explains the changelog error.
+      # No file means a skipped branch or an earlier failed step, with nothing to post.
       - name: Post release notes preview as PR comment
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && hashFiles('release-notes-preview.md') != '' }}
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
-          path: ${{ runner.temp }}/release-notes-preview.md
+          path: release-notes-preview.md
           recreate: true
