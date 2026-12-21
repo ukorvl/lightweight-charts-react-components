@@ -137,6 +137,7 @@
       "scripts/check-skill-recipes.mts",
       "scripts/check-coverage-regression.mts",
       "scripts/release.mts",
+      "scripts/release-notes.mts",
       "scripts/test-packed-consumer.mts",
       "examples/stryker.config.json"
     ],

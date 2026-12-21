@@ -13,6 +13,13 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # First, so an invalid changelog stops the release before anything is published.
+    - name: Render release notes from changelog
+      env:
+        TAG: ${{ inputs.tag }}
+      run: node scripts/release-notes.mts render --tag "$TAG" --out "$RUNNER_TEMP/release-notes.md"
+      shell: bash
+
     - name: Check that was not published on npm
       working-directory: lib
       run: | # zizmor: ignore[template-injection] release tags come from trusted workflow dispatch context
@@ -53,7 +60,7 @@ runs:
         tag_name: ${{ inputs.tag }}
         name: ${{ inputs.tag }}
         make_latest: true
-        generate_release_notes: true
+        body_path: ${{ runner.temp }}/release-notes.md
 
     - name: Publish package on npm
       if: ${{ inputs['dry-run'] != 'true' }}

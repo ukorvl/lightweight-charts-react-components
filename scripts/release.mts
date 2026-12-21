@@ -11,8 +11,8 @@
  *   check    Run the release validation suite, one line per check.
  *   commit   Stage release files and create (or amend) the single `chore: vX.Y.Z` commit.
  *   pr [--force]
- *       Push the release branch and open the release PR to `main`, or refresh the body of
- *       the open one from the current changelog section.
+ *       Push the release branch and open the release PR to `main` with the release steps as
+ *       its body, or reuse the open one. The `release-notes` workflow comments the notes.
  *   tag [--move]
  *       Create annotated tag `vX.Y.Z` on the pushed release commit and push it, so the
  *       `Release` workflow can run on it before the PR is merged. `--move` re-creates a tag
@@ -257,13 +257,15 @@ export const pinSandboxMajor = (packageJson: string, major: number) =>
 export const isReleaseFile = (file: string) =>
   RELEASE_FILES.some(pattern => pattern.test(file));
 
-export const buildPrBody = (version: string, section: string) =>
+export const buildPrBody = (version: string) =>
   [
     `Release \`v${version}\`.`,
     "",
-    section.replace(/^## .*\n?/, "").trim(),
+    `1. Tag \`v${version}\` on the \`chore: v${version}\` commit.`,
+    "2. Run the `Release` workflow on that tag.",
+    "3. Once the release succeeds, merge this PR with **Create a merge commit**.",
     "",
-    `Release flow: tag \`v${version}\` on the \`chore: v${version}\` commit, run the \`Release\` workflow on that tag, then merge this PR with **Create a merge commit** once the release succeeds.`,
+    `The GitHub release notes are the \`[${version}]\` section of \`${CHANGELOG}\`; the release notes preview comment shows them as they will be published.`,
     "",
   ].join("\n");
 
@@ -707,15 +709,9 @@ export const pr = (ctx: ReleaseContext, force: boolean) => {
       ".[0].url // empty",
     ])
     .trim();
-  const body = buildPrBody(
-    version,
-    readChangelogSection(readChangelog(ctx), version) ?? ""
-  );
-
   if (existing) {
-    // The body mirrors the changelog section, which may have changed since the PR opened.
-    ctx.gh(["pr", "edit", existing, "--body-file", "-"], body);
-    ctx.log(`pr: ${existing} (updated, body refreshed from ${CHANGELOG})`);
+    // The body only holds the release steps; the notes preview comment follows each push.
+    ctx.log(`pr: ${existing} (exists)`);
     return;
   }
 
@@ -733,7 +729,7 @@ export const pr = (ctx: ReleaseContext, force: boolean) => {
         "--body-file",
         "-",
       ],
-      body
+      buildPrBody(version)
     )
     .trim();
   ctx.log(`pr: ${url} (created)`);

@@ -166,11 +166,14 @@ describe("release helpers", () => {
     expect(isReleaseFile("lib/src/index.ts")).toBe(false);
   });
 
-  it("builds the PR body from the changelog section", () => {
-    const body = buildPrBody("2.7.0", "## [2.7.0] - 2026-11-09\n### Fixed\n- new fix");
+  it("builds the PR body from the release steps only", () => {
+    const body = buildPrBody("2.7.0");
 
-    expect(body).toContain("Release `v2.7.0`.\n\n### Fixed\n- new fix\n");
-    expect(body).toContain("tag `v2.7.0` on the `chore: v2.7.0` commit");
+    expect(body).toContain(
+      "Release `v2.7.0`.\n\n1. Tag `v2.7.0` on the `chore: v2.7.0` commit."
+    );
+    expect(body).toContain("merge this PR with **Create a merge commit**");
+    expect(body).toContain("the `[2.7.0]` section of `lib/CHANGELOG.md`");
   });
 });
 
@@ -346,7 +349,7 @@ describe("release commit, pr and tag", () => {
     expect(first.output).toContain("pr: https://example.test/pull/1 (created)");
     expect(first.gh).toHaveBeenCalledWith(
       expect.arrayContaining(["create", "--title", "chore: v2.7.0"]),
-      expect.stringContaining("### Fixed\n- new fix")
+      buildPrBody("2.7.0")
     );
 
     const firstCommit = gitIn(repo, "rev-parse", "HEAD");
@@ -364,10 +367,10 @@ describe("release commit, pr and tag", () => {
     expect(() => runRelease(repo, ["pr"])).toThrow(DecisionNeeded);
     const forced = runRelease(repo, ["pr", "--force"], { openPr: PR_URL });
     expect(forced.output).toContain("(force-with-lease)");
-    expect(forced.output).toContain(`pr: ${PR_URL} (updated, body refreshed`);
-    expect(forced.gh).toHaveBeenCalledWith(
-      ["pr", "edit", PR_URL, "--body-file", "-"],
-      expect.stringContaining("- reworded fix")
+    expect(forced.output).toContain(`pr: ${PR_URL} (exists)`);
+    expect(forced.gh).not.toHaveBeenCalledWith(
+      expect.arrayContaining(["edit"]),
+      expect.anything()
     );
     expect(forced.gh).not.toHaveBeenCalledWith(
       expect.arrayContaining(["create"]),
