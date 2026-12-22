@@ -16,6 +16,10 @@ const PriceScaleRenderFunction = (
 /**
  * PriceScale component that can be used to customize a price scale of the pane it is rendered in.
  *
+ * `PriceScale.api()` stays bound to the pane it is rendered in when panes above it are removed.
+ * Moving a series to another pane imperatively with `series.moveToPane()` is not tracked by the
+ * wrapper; render the series and any nested `PriceScale` in the destination pane instead.
+ *
  * @param props - The properties for the price scale.
  * @param ref - The ref to access the price scale API.
  * @returns A React component that renders the price scale.

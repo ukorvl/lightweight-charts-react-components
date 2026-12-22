@@ -15,10 +15,29 @@ export const usePriceScale = ({ options = {}, id }: PriceScaleProps) => {
   const { seriesApiRef: series, isReady: seriesIsReady } = useContext(SeriesContext);
   const isParentSeriesReady = series === null || seriesIsReady;
   const optionsRef = useLatestRef(options);
+  const priceScaleIdRef = useRef(id);
+  const paneIndexRef = useRef<number | undefined>(undefined);
 
   const priceScaleApiRef = useRef<PriceScaleApiRef>({
     _priceScale: null,
     api() {
+      if (this._priceScale === null) {
+        return null;
+      }
+
+      const paneIndex = paneApiRef?.api()?.paneIndex();
+      if (paneIndex === undefined || paneIndex === paneIndexRef.current) {
+        return this._priceScale;
+      }
+
+      const chartApi = chart?.api();
+      if (!chartApi) {
+        return this._priceScale;
+      }
+
+      this._priceScale = chartApi.priceScale(priceScaleIdRef.current, paneIndex);
+      paneIndexRef.current = paneIndex;
+
       return this._priceScale;
     },
     init() {
@@ -29,7 +48,11 @@ export const usePriceScale = ({ options = {}, id }: PriceScaleProps) => {
           return null;
         }
 
-        this._priceScale = chartApi.priceScale(id, paneApiRef?.api()?.paneIndex());
+        paneIndexRef.current = paneApiRef?.api()?.paneIndex();
+        this._priceScale = chartApi.priceScale(
+          priceScaleIdRef.current,
+          paneIndexRef.current
+        );
 
         this._priceScale.applyOptions(optionsRef.current);
       }
@@ -37,15 +60,19 @@ export const usePriceScale = ({ options = {}, id }: PriceScaleProps) => {
       return this._priceScale;
     },
     setId(idToSet) {
+      priceScaleIdRef.current = idToSet;
+
       if (this._priceScale === null || chart === null) {
         return;
       }
 
-      this._priceScale = chart.api()!.priceScale(idToSet, paneApiRef?.api()?.paneIndex());
+      paneIndexRef.current = paneApiRef?.api()?.paneIndex();
+      this._priceScale = chart.api()!.priceScale(idToSet, paneIndexRef.current);
       this._priceScale.applyOptions(optionsRef.current);
     },
     clear() {
       this._priceScale = null;
+      paneIndexRef.current = undefined;
     },
   });
 
@@ -78,8 +105,7 @@ export const usePriceScale = ({ options = {}, id }: PriceScaleProps) => {
   }, []);
 
   // Passive, so it runs after a parent series applies a new custom priceScaleId. Rebinding on
-  // every update also picks up the current pane index, which shifts when a pane above is removed.
-  // shortcut: api() keeps the old pane index until the next id or options update, re-resolve it in api() if imperative callers need it.
+  // options updates reapplies them; api() also re-resolves the pane index if panes above shift.
   useEffect(() => {
     if (!chart) return;
 

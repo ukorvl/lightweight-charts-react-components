@@ -425,6 +425,70 @@ describe("usePriceScale", () => {
     expect(mockApplyOptions).toHaveBeenLastCalledWith(nextOptions);
   });
 
+  it("re-resolves api() when the pane index changes without a rerender", () => {
+    let paneIndex = 1;
+    vi.mocked(useSafeContext).mockReturnValue({
+      isReady: true,
+      chartApiRef: mockChart,
+    });
+
+    vi.mocked(usePaneContext).mockReturnValue({
+      isPaneReady: true,
+      isInsidePane: true,
+      paneApiRef: {
+        api: () => ({ paneIndex: () => paneIndex }),
+      } as unknown as PaneApiRef<unknown>,
+    });
+
+    const options = { autoScale: true };
+    const { result } = renderHook(() => usePriceScale({ id: "right", options }));
+    const initialCallCount = mockPriceScaleFactory.mock.calls.length;
+
+    expect(result.current.current.api()).toBe(mockPriceScaleApi);
+    expect(mockPriceScaleFactory).toHaveBeenCalledTimes(initialCallCount);
+
+    paneIndex = 0;
+
+    expect(result.current.current.api()).toBe(mockPriceScaleApi);
+    expect(mockPriceScaleFactory).toHaveBeenLastCalledWith("right", 0);
+    expect(mockPriceScaleFactory).toHaveBeenCalledTimes(initialCallCount + 1);
+  });
+
+  it("returns the cached api when the chart or pane cannot be resolved", () => {
+    let paneIndex: number | undefined = 1;
+    let chartApi: { priceScale: typeof mockPriceScaleFactory } | null | undefined = {
+      priceScale: mockPriceScaleFactory,
+    };
+    const chartApiRef = {
+      api: () => chartApi,
+    };
+    vi.mocked(useSafeContext).mockReturnValue({
+      isReady: true,
+      chartApiRef,
+    });
+
+    vi.mocked(usePaneContext).mockReturnValue({
+      isPaneReady: true,
+      isInsidePane: true,
+      paneApiRef: {
+        api: () => (paneIndex === undefined ? null : { paneIndex: () => paneIndex }),
+      } as unknown as PaneApiRef<unknown>,
+    });
+
+    const { result } = renderHook(() => usePriceScale({ id: "right" }));
+    const initialCallCount = mockPriceScaleFactory.mock.calls.length;
+
+    paneIndex = 0;
+    chartApi = null;
+    expect(result.current.current.api()).toBe(mockPriceScaleApi);
+    expect(mockPriceScaleFactory).toHaveBeenCalledTimes(initialCallCount);
+
+    paneIndex = undefined;
+    chartApi = { priceScale: mockPriceScaleFactory };
+    expect(result.current.current.api()).toBe(mockPriceScaleApi);
+    expect(mockPriceScaleFactory).toHaveBeenCalledTimes(initialCallCount);
+  });
+
   it("uses the current pane index when options change", () => {
     let paneIndex = 1;
     vi.mocked(useSafeContext).mockReturnValue({
