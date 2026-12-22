@@ -18,12 +18,14 @@
  *
  * Inputs: `lib/package.json` (version, repository URL) and `lib/CHANGELOG.md`. `--tag` is the
  * release tag and must be `v` plus the package version; without it the package version is used.
- * Validation: the version section has entries, `[Unreleased]` has none (headings alone do not
- * count), and link targets in inline links, reference definitions and HTML `href`/`src` are
- * absolute, because relative links break on the GitHub release page. Fenced and inline code is
+ * Validation: there is one version section, it has entries and no code block or comment left
+ * open, and `[Unreleased]` has no entries (headings and comments alone do not count). Link
+ * targets in inline links, reference definitions and HTML `href`/`src` are absolute, because
+ * relative links break on the GitHub release page. Fenced code, inline code and comments are
  * not scanned; indented code is, since in a list-heavy changelog that indent is list content.
  * Reference definitions the section uses but that live elsewhere in the changelog (a footer)
- * are appended to the body, so its reference links resolve on the release page too.
+ * are appended to the body, so its reference links resolve on the release page too. A
+ * reference or footnote that is still undefined is an error.
  * Outputs: text on stdout or in `--out`; errors on stderr with exit code 1.
  * Details: only Node built-ins are used, so workflows run it right after `setup-node`, without
  * installing dependencies. The previous version comes from the changelog, not from git tags.
@@ -34,7 +36,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { getErrorMessage, isMainModule } from "./common.mts";
-import { readChangelogSection } from "./release.mts";
+import { findSections, hasEntries, readChangelogSection } from "./release.mts";
 
 const CHANGELOG = "lib/CHANGELOG.md";
 const PACKAGE_JSON = "lib/package.json";
@@ -47,15 +49,40 @@ const USAGE = `Usage: node scripts/release-notes.mts <command> [--repo <path>] [
 /** The branch `scripts/release.mts` releases from; captures the version. */
 const RELEASE_BRANCH = /^release-v(\d+\.\d+\.\d+)$/;
 
-/** Link targets: inline links and images, reference definitions, HTML `href`/`src`. */
-const LINK_TARGETS = [
-  /\]\(\s*<?([^)\s>]+)/g,
-  /^ {0,3}\[(?!\^)[^\]]+\]:\s*<?([^\s>]+)/gm,
-  /\b(?:href|src)\s*=\s*["']?([^"'\s>]+)/gi,
-];
+/**
+ * The target of an inline link or image. The lookbehind finds the bracket that opens the link
+ * text, which may hold another link or image, so an escaped `\[text](url)` does not match.
+ */
+const INLINE_TARGET = /(?<=\[(?:[^[\]]|\[[^[\]]*\])*)\]\(\s*<?([^)\s>]+)/g;
 
-/** A reference definition line (not a footnote); captures the label. */
-const DEFINITION = /^ {0,3}\[(?!\^)([^\]]+)\]:/;
+/** The `href` or `src` of an HTML tag; the lookbehind skips `href=` in plain text. */
+const HTML_TARGET = /(?<=<[a-z][^<>]*\s)(?:href|src)\s*=\s*["']?([^"'\s>]+)/gi;
+
+/** The start of a reference definition (not a footnote), up to the colon after its label. */
+const DEFINITION_LABEL = /^ {0,3}\[(?!\^)[^\]\n]+\]:/gm;
+
+/**
+ * Brackets that can hold a reference label: the second pair of `[text][label]`, and
+ * `[label][]` or `[label]`. The text of `[text](url)` and `[text][label]` is not a label.
+ */
+const REFERENCE_LABEL = /(?<=\])\[[^[\]]+\]|\[[^[\]]+\](?!\(|\[[^\]])/g;
+
+/**
+ * Labels that show as literal brackets when undefined: `[text][label]`, `[label][]` and the
+ * footnote `[^label]`. A lone `[label]` is not here, since it is often meant literally.
+ */
+const REQUIRED_LABEL =
+  /(?<=\])\[[^[\]]+\](?!\()|\[[^[\]]+\](?=\[\])|\[\^[^[\]\s]+\](?!:)/g;
+
+const FOOTNOTE_DEFINITION = /^ {0,3}\[\^[^\]\s]+\](?=:)/gm;
+
+/**
+ * The rest of a definition after its label, as CommonMark allows it: a destination, which is
+ * captured, then an optional quoted or parenthesized title. Each may start on the next line,
+ * and a title may span lines.
+ */
+const DEFINITION_TARGET =
+  /^[ \t]*(?:\n[ \t]*)?(<[^<>\n]*>|[^\s<]\S*)(?:(?:[ \t]+|[ \t]*\n[ \t]*)(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)))?[ \t]*(?:\n|$)/;
 
 /**
  * Inline tokens to blank out, in CommonMark precedence: a backslash escape, a code span
@@ -71,10 +98,6 @@ type PackageJson = {
 
 /** Returns the section body without its `## [version]` heading. */
 const sectionBody = (section: string) => section.replace(/^## .*\n?/, "").trim();
-
-/** True when the text has a line that is neither blank nor a heading. */
-const hasEntries = (text: string) =>
-  text.split("\n").some(line => line.trim() && !/^#+\s/.test(line.trim()));
 
 /** `git+https://github.com/owner/repo.git` -> `https://github.com/owner/repo`. */
 export const toRepoUrl = (repository: PackageJson["repository"]) => {
@@ -92,10 +115,10 @@ export const toRepoUrl = (repository: PackageJson["repository"]) => {
 
 /** Returns the version of the changelog section that follows `version`, if any. */
 export const previousVersion = (changelog: string, version: string) => {
-  const versions = [...changelog.matchAll(/^## \[([^\]]+)\]/gm)].map(match => match[1]);
-  const index = versions.indexOf(version);
+  const sections = findSections(changelog);
+  const index = sections.findIndex(({ name }) => name === version);
 
-  return index === -1 ? undefined : versions[index + 1];
+  return index === -1 ? undefined : sections[index + 1]?.name;
 };
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
@@ -104,73 +127,121 @@ const blank = (text: string) => text.replace(/[^\n]/g, " ");
 const blankCode = (match: string, escape?: string, codeRun?: string) =>
   escape || codeRun ? blank(match) : match;
 
-/**
- * Blanks out fenced code blocks (``` or ~~~), code spans and backslash escapes, keeping
- * every line in place, so examples are not scanned for links or references.
- */
-const maskCode = (markdown: string) => {
-  let fence: string | undefined;
+/** The indent and list markers a line starts with. */
+const LINE_PREFIX = /^(?:[ \t]|(?:[-*+]|\d{1,9}[.)])[ \t])*/;
+
+/** A fence and its info string. A backtick fence with more backticks is inline code. */
+const FENCE = /^(`{3,}(?!.*`)|~{3,})(.*)$/;
+
+/** Blanks out fenced code blocks, also in list items, where the end of the item closes them. */
+const maskFences = (markdown: string) => {
+  /** Content columns of the list items that are open at the current line. */
+  const items: number[] = [];
+  let fence: { marker: string; depth: number } | undefined;
 
   return markdown
     .split("\n")
     .map(line => {
-      const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+      if (!line.trim()) return line;
 
-      if (!fence) {
-        fence = marker;
-        return marker ? blank(line) : line.replace(INLINE_CODE, blankCode);
+      const [prefix] = line.match(LINE_PREFIX) ?? [""];
+      const [, marker = "", info = ""] = line.slice(prefix.length).match(FENCE) ?? [];
+
+      while ((items.at(-1) ?? 0) > line.search(/\S/)) items.pop();
+      if (fence && items.length < fence.depth) fence = undefined;
+      if (fence) {
+        if (marker.startsWith(fence.marker) && !info.trim() && !prefix.trim()) {
+          fence = undefined;
+        }
+        return blank(line);
       }
-      if (
-        marker?.startsWith(fence) &&
-        [...line.trim()].every(char => char === fence?.[0])
-      ) {
-        fence = undefined;
-      }
+      if (prefix.trim()) items.push(prefix.length);
+      if (!marker) return line;
+      fence = { marker, depth: items.length };
       return blank(line);
     })
     .join("\n");
 };
 
-const normalizeLabel = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase();
+/** An HTML comment. One that starts a line and is never closed hides the rest of the text. */
+const COMMENT = /<!--[\s\S]*?-->|^ {0,3}<!--(?![\s\S]*?-->)[\s\S]*/gm;
 
-/** Maps each reference definition label to its line; the first definition wins. */
+/**
+ * Blanks out code, HTML comments and backslash escapes, keeping every other character in
+ * place, so examples are not scanned for links or references.
+ */
+const maskCode = (markdown: string) =>
+  maskFences(markdown).replace(INLINE_CODE, blankCode).replace(COMMENT, blank);
+
+/** Turns `[Some  Label]` into `some label`, the form in which labels are compared. */
+const normalizeLabel = (brackets: string) =>
+  brackets.trim().slice(1, -1).trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * Maps each reference definition label to its destination and its full text, which includes a
+ * destination or title on the following lines; the first definition wins.
+ */
 const readDefinitions = (markdown: string) => {
-  const lines = markdown.split("\n");
-  const definitions = new Map<string, string>();
+  const definitions = new Map<string, { target: string; text: string }>();
 
-  maskCode(markdown)
-    .split("\n")
-    .forEach((line, index) => {
-      const label = line.match(DEFINITION)?.[1];
+  for (const match of maskCode(markdown).matchAll(DEFINITION_LABEL)) {
+    // Masking keeps offsets, so the text itself comes from the original markdown.
+    const targetStart = match.index + match[0].length;
+    // A definition cannot contain a blank line.
+    const [rest] = markdown.slice(targetStart).split(/\n[ \t]*\n/, 1);
+    const definition = rest.match(DEFINITION_TARGET);
+    const label = normalizeLabel(markdown.slice(match.index, targetStart - 1));
 
-      if (label && !definitions.has(normalizeLabel(label))) {
-        definitions.set(normalizeLabel(label), lines[index].trim());
-      }
-    });
+    if (definition && !definitions.has(label)) {
+      definitions.set(label, {
+        target: definition[1].replace(/^<|>$/g, ""),
+        text: markdown.slice(match.index, targetStart + definition[0].length).trim(),
+      });
+    }
+  }
 
   return definitions;
 };
 
+/** Finds bracketed labels outside code. Masking keeps offsets, so labels made of code work. */
+const findLabels = (markdown: string, pattern: RegExp) =>
+  new Set(
+    [...maskCode(markdown).matchAll(pattern)].map(({ index, 0: brackets }) =>
+      normalizeLabel(markdown.slice(index, index + brackets.length))
+    )
+  );
+
 /** Appends definitions from elsewhere in the changelog that the body references. */
 const withReferencedDefinitions = (body: string, changelog: string) => {
   const own = readDefinitions(body);
-  const used = new Set(
-    [...maskCode(body).matchAll(/\[([^\]]+)\]/g)].map(match => normalizeLabel(match[1]))
-  );
+  const used = findLabels(body, REFERENCE_LABEL);
   const missing = [...readDefinitions(changelog)]
     .filter(([label]) => used.has(label) && !own.has(label))
-    .map(([, line]) => line);
+    .map(([, { text }]) => text);
 
   return missing.length ? `${body}\n\n${missing.join("\n")}` : body;
+};
+
+/** Returns reference and footnote labels outside code that have no definition. */
+export const findUndefinedLabels = (markdown: string) => {
+  const footnotes = findLabels(markdown, FOOTNOTE_DEFINITION);
+  const definitions = readDefinitions(markdown);
+
+  return [...findLabels(markdown, REQUIRED_LABEL)].filter(
+    label => !definitions.has(label) && !footnotes.has(label)
+  );
 };
 
 /** Returns link and image targets outside code that are not absolute URLs. */
 export const findRelativeLinks = (markdown: string) => {
   const text = maskCode(markdown);
+  const targets = [
+    ...[...text.matchAll(INLINE_TARGET)].map(match => match[1]),
+    ...[...readDefinitions(markdown).values()].map(({ target }) => target),
+    ...[...text.matchAll(HTML_TARGET)].map(match => match[1]),
+  ];
 
-  return LINK_TARGETS.flatMap(pattern =>
-    [...text.matchAll(pattern)].map(match => match[1])
-  ).filter(target => !/^(https?:\/\/|mailto:|\/\/)/i.test(target));
+  return targets.filter(target => !/^(https?:\/\/|mailto:|\/\/)/i.test(target));
 };
 
 /** Validates the changelog for `version` and returns the GitHub release body. */
@@ -184,6 +255,11 @@ export const renderReleaseNotes = (
   if (!section) {
     throw new Error(`${CHANGELOG} has no "## [${version}]" section.`);
   }
+  if (findSections(changelog).filter(({ name }) => name === version).length > 1) {
+    throw new Error(
+      `${CHANGELOG} has more than one "## [${version}]" section. Merge them into one.`
+    );
+  }
 
   const entries = sectionBody(section);
 
@@ -196,7 +272,22 @@ export const renderReleaseNotes = (
     );
   }
 
+  // Whatever follows the entries, like the compare link, would be swallowed.
+  if (!maskCode(`${entries}\nend`).endsWith("end")) {
+    throw new Error(
+      `The [${version}] section of ${CHANGELOG} has a code block or HTML comment that is never closed.`
+    );
+  }
+
   const body = withReferencedDefinitions(entries, changelog);
+  const undefinedLabels = findUndefinedLabels(body);
+
+  if (undefinedLabels.length) {
+    throw new Error(
+      `References without a definition show as plain brackets. Define them in ${CHANGELOG} (footnotes inside [${version}]), or put the text in code: ${undefinedLabels.join(", ")}`
+    );
+  }
+
   const relative = findRelativeLinks(body);
 
   if (relative.length) {
