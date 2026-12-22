@@ -58,10 +58,9 @@ jobs:
           node-version-file: ".nvmrc"
 
       - name: Check Changelog
-        uses: ukorvl/custom-github-actions/check-version-changelog@5cd8d8ee71202c54b29d61148fafb76a3a014519 # v1.1
-        with:
-          PACKAGE_JSON: "lib/package.json"
-          CHANGELOG_FILE: "lib/CHANGELOG.md"
+        env:
+          TAG_NAME: ${{ needs.check-semver-tag.outputs.tag_name }}
+        run: node scripts/release-notes.mts check --tag "$TAG_NAME"
 
       - name: Check versions in sync
         uses: ./.github/actions/check-versions-in-sync

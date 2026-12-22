@@ -16,6 +16,7 @@
     "check:md-links": "node ./scripts/check-md-links.mts",
     "check:jsdoc-links": "node ./scripts/check-jsdoc-links.mts",
     "check:skill-recipes": "node ./scripts/check-skill-recipes.mts",
+    "check:release-notes": "node ./scripts/release-notes.mts check --base origin/main",
     "format": "prettier --check './**/*.{ts,tsx,mts,json,mjs,md}'",
     "format:fix": "prettier --write './**/*.{ts,tsx,mts,json,mjs,md}'",
     "dev": "concurrently \"npm run dev -w lib\" \"npm run dev -w examples\" --kill-others --success last",
@@ -137,6 +138,7 @@
       "scripts/check-skill-recipes.mts",
       "scripts/check-coverage-regression.mts",
       "scripts/release.mts",
+      "scripts/release-notes.mts",
       "scripts/test-packed-consumer.mts",
       "examples/stryker.config.json"
     ],

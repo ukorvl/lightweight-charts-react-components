@@ -1,6 +1,7 @@
 name: Check Changelog
 
-# This workflow ensures that the changelog is updated whenever the package.json version is updated
+# This workflow ensures that a lib/package.json version bump ships a valid lib/CHANGELOG.md
+# section for that version, since the section becomes the GitHub release notes.
 
 on:
   pull_request:
@@ -20,11 +21,23 @@ jobs:
     name: Check Changelog
     runs-on: ubuntu-latest
     steps:
+      # The checker runs from the merge ref, so branches cut before it existed still pass.
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - name: Check Changelog
-        uses: ukorvl/custom-github-actions/check-version-changelog@5cd8d8ee71202c54b29d61148fafb76a3a014519 # v1.1
+      # The files under check come from the branch head that gets tagged; the merge ref may
+      # carry newer [Unreleased] entries from main. Empty on workflow_dispatch: the dispatched ref.
+      - name: Clone pull request head
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          PACKAGE_JSON: "lib/package.json"
-          CHANGELOG_FILE: "lib/CHANGELOG.md"
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-head
+          fetch-depth: 0 # the version check compares with the merge base of origin/main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Check Changelog
+        run: node scripts/release-notes.mts check --repo pr-head --base origin/main
