@@ -216,7 +216,8 @@ export const splitUnreleased = (changelog: string) => {
 /** True when the text has something besides blank lines, headings and HTML comments. */
 export const hasEntries = (text: string) =>
   text
-    .replace(/<!--[\s\S]*?-->/g, "")
+    // A space, so that the text around a comment cannot join into a new one.
+    .replace(/<!--[\s\S]*?-->/g, " ")
     .split("\n")
     .some(line => line.trim() && !/^#+\s/.test(line.trim()));
 
