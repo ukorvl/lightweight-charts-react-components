@@ -92,3 +92,72 @@ function run_benchmark_comparison_rejects_invalid_bench_run_counts { #@test
   [ "$status" -eq 1 ]
   assert_output_contains "BENCH_RUNS must be a positive integer"
 }
+
+# Commits the given file on top of the current fixture commit and runs the detection script on the result.
+detect_lib_coverage_changes_for() {
+  local repo_dir="$1"
+  local changed_file="$2"
+
+  write_file "$repo_dir/$changed_file" "changed"
+  git -C "$repo_dir" add -A
+  git -C "$repo_dir" commit -qm "change $changed_file"
+  : > "$BATS_TEST_TMPDIR/github-output"
+
+  (cd "$repo_dir" && GITHUB_OUTPUT="$BATS_TEST_TMPDIR/github-output" bash .github/scripts/detect-lib-coverage-changes.sh)
+}
+
+create_git_fixture_repo() {
+  local repo_dir="$1"
+
+  create_shell_fixture_repo "$repo_dir"
+  git -C "$repo_dir" init -q
+  git -C "$repo_dir" config user.name "Test"
+  git -C "$repo_dir" config user.email "test@example.test"
+  git -C "$repo_dir" config commit.gpgsign false
+  git -C "$repo_dir" add -A
+  git -C "$repo_dir" commit -qm "base"
+}
+
+function detect_lib_coverage_changes_reports_true_for_coverage_inputs { #@test
+  repo_dir="$(create_temp_dir)"
+  create_git_fixture_repo "$repo_dir"
+
+  for changed_file in \
+    lib/src/chart/Chart.tsx \
+    lib/src/chart/Chart.test.tsx \
+    lib/vitest.config.ts \
+    package-lock.json \
+    .github/actions/test-lib/action.yaml; do
+    detect_lib_coverage_changes_for "$repo_dir" "$changed_file"
+    assert_file_contains "$BATS_TEST_TMPDIR/github-output" "changed=true"
+  done
+}
+
+function detect_lib_coverage_changes_reports_false_for_unrelated_files { #@test
+  repo_dir="$(create_temp_dir)"
+  create_git_fixture_repo "$repo_dir"
+
+  for changed_file in \
+    AGENTS.md \
+    package.json \
+    lib/README.md \
+    lib/CHANGELOG.md \
+    lib/tests/bench/chart.bench.tsx \
+    examples/src/App.tsx \
+    .github/workflows/release.yaml; do
+    detect_lib_coverage_changes_for "$repo_dir" "$changed_file"
+    assert_file_contains "$BATS_TEST_TMPDIR/github-output" "changed=false"
+  done
+}
+
+function detect_lib_coverage_changes_fails_when_the_base_revision_is_missing { #@test
+  repo_dir="$(create_temp_dir)"
+  create_git_fixture_repo "$repo_dir"
+  cd "$repo_dir" || return 1
+
+  run env GITHUB_OUTPUT="$repo_dir/github-output" bash .github/scripts/detect-lib-coverage-changes.sh
+
+  # shellcheck disable=SC2154
+  [ "$status" -ne 0 ]
+  [ ! -s "$repo_dir/github-output" ]
+}
