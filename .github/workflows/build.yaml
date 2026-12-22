@@ -49,6 +49,12 @@ jobs:
     steps:
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 2 # the merge commit and its parents, to list the files changed by the pull request
+
+      - name: Detect changes affecting lib coverage
+        id: lib-coverage
+        run: bash ./.github/scripts/detect-lib-coverage-changes.sh
 
       - name: Install dependencies
         uses: ./.github/actions/install-dependencies
@@ -62,7 +68,7 @@ jobs:
         uses: ./.github/actions/test-lib
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          coverage-report: true
+          coverage-report: ${{ steps.lib-coverage.outputs.changed }}
 
   # push and manual runs keep a read-only token, which is also passed to the Coveralls upload
   test-lib-read-only:
