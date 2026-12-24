@@ -92,6 +92,9 @@ export type TimeScaleProps<HorzScaleItem = Time> = {
   visibleLogicalRange?: IRange<number>;
   /**
    * Options for the time scale.
+   *
+   * Options are applied again when their object reference changes. Memoize this object when
+   * other props update frequently, or omit it when there are no time scale options.
    */
   options?: TimeScaleOptions;
   /**
@@ -106,6 +109,9 @@ export type TimeScaleProps<HorzScaleItem = Time> = {
 export type PriceScaleProps = {
   /**
    * Options for the price scale.
+   *
+   * Options are applied again when their object reference changes. Memoize this object when
+   * other props update frequently, or omit it when there are no price scale options.
    */
   options?: PriceScaleOptions;
   /**

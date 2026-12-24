@@ -73,6 +73,12 @@ type SeriesParameters<T extends SeriesType, HorzScaleItem = Time> = {
    * points added imperatively in the meantime are dropped.
    */
   reactive?: boolean;
+  /**
+   * Options for the series.
+   *
+   * Options are applied again when their object reference changes. Memoize this object when
+   * other props update frequently, or omit it when there are no series options.
+   */
   options?: SeriesOptions<T>;
   seriesOrder?: ReturnType<ISeriesApi<T>["seriesOrder"]>;
   /**

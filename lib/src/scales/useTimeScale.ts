@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { emptyOptions } from "@/_shared/emptyOptions";
 import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
 import { ChartContext } from "@/chart/ChartContext";
@@ -13,7 +14,7 @@ export const useTimeScale = <HorzScaleItem = Time>({
   onSizeChange,
   visibleRange,
   visibleLogicalRange,
-  options = {},
+  options = emptyOptions,
 }: Omit<TimeScaleProps<HorzScaleItem>, "children">) => {
   const { isReady: chartIsReady, chartApiRef: chart } = useSafeContext(
     ChartContext

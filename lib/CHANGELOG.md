@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Fixed
 - create price lines, series and time scales with the latest props when they change before the parent series or pane is ready
+- avoid re-applying chart, series, time scale and price scale options on unrelated renders when `options` is omitted, and document memoizing options
 
 ## [2.9.1] - 2026-12-26
 ### Changed
