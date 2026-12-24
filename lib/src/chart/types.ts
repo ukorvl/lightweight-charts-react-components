@@ -45,13 +45,17 @@ export type GenericChartProps<
   children?: ReactNode;
   /**
    * The props for the container element on which the chart will be rendered.
+   * Use `containerRef` to access the wrapper div element.
    * The wrapper sets `aria-hidden` to `true` by default because Lightweight Charts
    * renders layout tables internally; override it explicitly if you provide your own
    * accessible labelling strategy.
    */
-  containerProps?: JSX.IntrinsicElements["div"];
+  containerProps?: Omit<JSX.IntrinsicElements["div"], "ref">;
   /**
    * Ref for the container element rendered by the chart wrapper component.
+   * The element is available in a parent layout effect on mount.
+   * If a callback ref returns a cleanup function, that function runs on detach and
+   * the ref is not called with `null`, on every supported React version.
    */
   containerRef?: Ref<HTMLDivElement>;
   /**
