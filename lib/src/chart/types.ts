@@ -68,6 +68,9 @@ export type GenericChartProps<
   onCrosshairMove?: MouseEventHandler<HorzScaleItem>;
   /**
    * Options for the chart.
+   *
+   * Options are applied again when their object reference changes. Memoize this object when
+   * other props update frequently, or omit it when there are no chart options.
    */
   options?: DeepPartial<TOptions>;
   /**

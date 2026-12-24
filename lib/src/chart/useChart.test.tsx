@@ -233,6 +233,38 @@ describe("useChart", () => {
     });
   });
 
+  it("does not reapply omitted options on unrelated rerenders", () => {
+    vi.mocked(createChart).mockReturnValue(mockChart);
+
+    const { rerender } = renderHook(() =>
+      useChart({
+        container: mockContainer,
+      })
+    );
+
+    mockApplyOptions.mockClear();
+    rerender();
+
+    expect(mockApplyOptions).not.toHaveBeenCalled();
+  });
+
+  it("does not reapply memoized options on unrelated rerenders", () => {
+    vi.mocked(createChart).mockReturnValue(mockChart);
+    const options = { width: 300 };
+
+    const { rerender } = renderHook(() =>
+      useChart({
+        container: mockContainer,
+        options,
+      })
+    );
+
+    mockApplyOptions.mockClear();
+    rerender();
+
+    expect(mockApplyOptions).not.toHaveBeenCalled();
+  });
+
   it("should subscribe to click event", () => {
     vi.mocked(createChart).mockReturnValue(mockChart);
 
