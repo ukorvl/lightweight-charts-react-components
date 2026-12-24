@@ -5,11 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-
 ### Changed
 - remove `ref` from the TypeScript type for `containerProps`. Pass the wrapper div ref through `containerRef`
 
 ### Fixed
+- keep `PriceScale.api()` bound to its current pane after a pane above is removed, even when the component does not re-render
 - initialize all chart types when an object or callback ref is passed through `containerProps` at runtime
 - make chart container refs available to parent layout effects on mount
 

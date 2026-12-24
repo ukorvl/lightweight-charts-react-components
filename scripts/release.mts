@@ -9,10 +9,12 @@
  *       entries added since into that section), pin sandbox
  *       dependencies to the release major, and run the version sync check.
  *   check    Run the release validation suite, one line per check.
- *   commit   Stage release files and create (or amend) the single `chore: vX.Y.Z` commit.
+ *   commit   Stage release files and create `chore: vX.Y.Z`, or amend it while it is the last
+ *       commit. When a fix or a merge of `main` landed on top of it, create a new one, empty if
+ *       no release file changed, because `pr` and `tag` need the release commit to be the last.
  *   pr [--force]
- *       Push the release branch and open the release PR to `main`, or refresh the body of
- *       the open one from the current changelog section.
+ *       Push the release branch and open the release PR to `main` with the release steps as
+ *       its body, or reuse the open one. The `release-notes` workflow comments the notes.
  *   tag [--move]
  *       Create annotated tag `vX.Y.Z` on the pushed release commit and push it, so the
  *       `Release` workflow can run on it before the PR is merged. `--move` re-creates a tag
@@ -52,6 +54,7 @@ const RELEASE_FILES = [
 /** Validation run by `check`; skill recipes are added when `skills/` differs from main. */
 const CHECKS: Array<[name: string, npmArgs: string[]]> = [
   ["versions", ["run", "check:versions-in-sync"]],
+  ["release notes", ["run", "check:release-notes"]],
   ["format", ["run", "format"]],
   ["lint", ["run", "lint"]],
   ["typecheck", ["run", "typecheck"]],
@@ -161,29 +164,47 @@ export const bumpVersion = (version: string, bump: Bump) => {
   return `${major}.${minor}.${patch + 1}`;
 };
 
+/**
+ * A closed top-level fenced code block or HTML comment, where lines that look like headings
+ * or entries are examples. An unclosed fence does not match, so a forgotten closing fence
+ * cannot hide the sections below it. Blocks in list items are indented, and so are the lines
+ * in them, so they never look like a heading or a top-level entry.
+ */
+const HIDDEN_BLOCK =
+  /^(([`~])\2{2,})(?!\2)[^`\n]*\n[\s\S]*?^ {0,3}\1\2*[ \t]*$|^ {0,3}<!--[\s\S]*?-->/gm;
+
+const maskHiddenBlocks = (markdown: string) =>
+  markdown.replace(HIDDEN_BLOCK, block => " ".repeat(block.length));
+
+/** Finds the `## [name]` section headings in file order, skipping code and comments. */
+export const findSections = (changelog: string) =>
+  [...maskHiddenBlocks(changelog).matchAll(/^## \[([^\]\n]+)\]/gm)].map(match => ({
+    name: match[1],
+    start: match.index,
+  }));
+
 /** Returns the `## [version]` section including its heading, or undefined. */
 export const readChangelogSection = (changelog: string, version: string) => {
-  const start = changelog.indexOf(`## [${version}]`);
+  const sections = findSections(changelog);
+  const index = sections.findIndex(({ name }) => name === version);
 
-  if (start === -1) {
-    return undefined;
-  }
-
-  const end = changelog.indexOf("\n## [", start);
-  return changelog.slice(start, end === -1 ? undefined : end).trim();
+  return index === -1
+    ? undefined
+    : changelog.slice(sections[index].start, sections[index + 1]?.start).trim();
 };
 
 /** Splits the changelog around the `[Unreleased]` entries. */
 export const splitUnreleased = (changelog: string) => {
-  const heading = changelog.indexOf("## [Unreleased]");
+  const sections = findSections(changelog);
+  const index = sections.findIndex(({ name }) => name === "Unreleased");
 
-  if (heading === -1) {
+  if (index === -1) {
     throw new Error(`${CHANGELOG} has no "## [Unreleased]" section.`);
   }
 
-  const bodyStart = changelog.indexOf("\n", heading) + 1 || changelog.length;
-  const next = changelog.indexOf("\n## [", bodyStart - 1);
-  const bodyEnd = next === -1 ? changelog.length : next + 1;
+  const bodyStart =
+    changelog.indexOf("\n", sections[index].start) + 1 || changelog.length;
+  const bodyEnd = sections[index + 1]?.start ?? changelog.length;
 
   return {
     head: changelog.slice(0, bodyStart),
@@ -192,50 +213,76 @@ export const splitUnreleased = (changelog: string) => {
   };
 };
 
-/** Groups non-empty lines by their `### ` heading; lines before any heading go under "". */
-const groupByHeading = (text: string) => {
-  const groups = new Map<string, string[]>();
-  let heading = "";
+/** True when the text has something besides blank lines, headings and HTML comments. */
+export const hasEntries = (text: string) =>
+  text
+    // A space, so that the text around a comment cannot join into a new one.
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .split("\n")
+    .some(line => line.trim() && !/^#+\s/.test(line.trim()));
 
-  for (const line of text.split("\n")) {
-    if (line.startsWith("### ")) {
-      heading = line;
-    } else if (line.trim()) {
-      groups.set(heading, [...(groups.get(heading) ?? []), line]);
-      continue;
-    }
-    if (!groups.has(heading)) groups.set(heading, []);
-  }
+const GROUP_HEADING = /^### .*/gm;
+const LIST_ENTRY = /^(?:[-*+]|\d+[.)])\s/gm;
 
-  return groups;
+/** Cuts the text before each line that matches, except in code blocks and comments. */
+const splitBefore = (text: string, line: RegExp) => {
+  const starts = [...maskHiddenBlocks(text).matchAll(line)].map(({ index }) => index);
+
+  return [0, ...starts].map((start, i) => text.slice(start, starts[i])).filter(Boolean);
+};
+
+/** Splits off the `### ` heading of a group; text before any heading has an empty one. */
+const parseGroup = (group: string) => {
+  const heading = group.startsWith("### ") ? group.split("\n", 1)[0] : "";
+
+  return {
+    heading: heading.trimEnd(),
+    /** Whole top-level entries, with their nested lists, paragraphs and code. */
+    entries: splitBefore(group.slice(heading.length), LIST_ENTRY)
+      .map(entry => entry.trim())
+      .filter(Boolean),
+    text: group.trimEnd(),
+    gap: group.slice(group.trimEnd().length),
+  };
 };
 
 /** Adds entries to a version section, under matching `### ` headings, skipping duplicates. */
-const mergeIntoSection = (section: string, entries: string) => {
-  const [title, ...lines] = section.split("\n");
-  const groups = groupByHeading(lines.join("\n"));
+const mergeIntoSection = (section: string, unreleased: string) => {
+  const [title] = section.split("\n", 1);
+  const groups = splitBefore(section.slice(title.length + 1), GROUP_HEADING).map(
+    parseGroup
+  );
 
-  for (const [heading, added] of groupByHeading(entries)) {
-    const existing = groups.get(heading) ?? [];
-    groups.set(heading, [...existing, ...added.filter(line => !existing.includes(line))]);
+  for (const added of splitBefore(unreleased, GROUP_HEADING).map(parseGroup)) {
+    let group = groups.find(({ heading }) => heading === added.heading);
+
+    if (!added.entries.length) continue;
+    if (!group) {
+      group = { heading: added.heading, entries: [], text: added.heading, gap: "" };
+      // Entries without a heading go first, or they would fall under the last heading.
+      if (added.heading) groups.push(group);
+      else groups.unshift(group);
+    }
+    for (const entry of added.entries) {
+      if (group.entries.includes(entry)) continue;
+      // Anything but a list item needs a blank line, or it continues the entry above.
+      const separator = entry.search(LIST_ENTRY) === 0 ? "\n" : "\n\n";
+      group.text += group.text ? `${separator}${entry}` : entry;
+    }
   }
 
-  const body = [...groups]
-    .filter(([heading, entryLines]) => heading || entryLines.length)
-    .map(([heading, entryLines]) => [heading, ...entryLines].filter(Boolean).join("\n"));
-
-  return [title, ...body].join("\n");
+  return `${title}\n${groups.map(({ text, gap }) => text + (gap || "\n")).join("")}`.trimEnd();
 };
 
 /**
  * Moves `[Unreleased]` entries under the version heading: into a new section, or into the
- * existing one when it was cut before (entries added during release validation). Returns
- * undefined when `[Unreleased]` is empty.
+ * existing one when it was cut before (entries added during release validation). Headings
+ * without entries are dropped. Returns undefined when `[Unreleased]` has no entries.
  */
 export const cutChangelog = (changelog: string, version: string, date: string) => {
   const { head, body, rest } = splitUnreleased(changelog);
 
-  if (!body) {
+  if (!hasEntries(body)) {
     return undefined;
   }
 
@@ -245,7 +292,12 @@ export const cutChangelog = (changelog: string, version: string, date: string) =
     return `${head}\n${rest.replace(section, () => mergeIntoSection(section, body))}`;
   }
 
-  return `${head}\n## [${version}] - ${date}\n${body}\n${rest ? `\n${rest}` : ""}`;
+  const entries = splitBefore(body, GROUP_HEADING)
+    .filter(group => !group.startsWith("### ") || hasEntries(group))
+    .join("")
+    .trim();
+
+  return `${head}\n## [${version}] - ${date}\n${entries}\n${rest ? `\n${rest}` : ""}`;
 };
 
 export const pinSandboxMajor = (packageJson: string, major: number) =>
@@ -257,13 +309,15 @@ export const pinSandboxMajor = (packageJson: string, major: number) =>
 export const isReleaseFile = (file: string) =>
   RELEASE_FILES.some(pattern => pattern.test(file));
 
-export const buildPrBody = (version: string, section: string) =>
+export const buildPrBody = (version: string) =>
   [
     `Release \`v${version}\`.`,
     "",
-    section.replace(/^## .*\n?/, "").trim(),
+    `1. Tag \`v${version}\` on the \`chore: v${version}\` commit.`,
+    "2. Run the `Release` workflow on that tag.",
+    "3. Once the release succeeds, merge this PR with **Create a merge commit**.",
     "",
-    `Release flow: tag \`v${version}\` on the \`chore: v${version}\` commit, run the \`Release\` workflow on that tag, then merge this PR with **Create a merge commit** once the release succeeds.`,
+    `The GitHub release notes are the \`[${version}]\` section of \`${CHANGELOG}\`; the release notes preview comment shows them as they will be published.`,
     "",
   ].join("\n");
 
@@ -299,14 +353,15 @@ const versionAt = (ctx: ReleaseContext, ref: string) =>
 const readChangelog = (ctx: ReleaseContext) =>
   readFileSync(path.join(ctx.repo, CHANGELOG), "utf8");
 
+/**
+ * Lists changed files. `-z` keeps paths with spaces or non-ASCII characters unquoted, and
+ * `--no-renames` reports both sides of a rename, so neither escapes the release file check.
+ */
 const changedFiles = (ctx: ReleaseContext) =>
-  git(ctx, "status", "--porcelain", "--untracked-files=all")
-    .split("\n")
+  git(ctx, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")
+    .split("\0")
     .filter(Boolean)
-    .map(line => ({
-      file: line.slice(3).split(" -> ").at(-1) ?? "",
-      untracked: line.startsWith("??"),
-    }));
+    .map(entry => ({ file: entry.slice(3), untracked: entry.startsWith("??") }));
 
 const remoteBranchSha = (ctx: ReleaseContext, branch: string) =>
   git(ctx, "ls-remote", "--heads", REMOTE, `refs/heads/${branch}`).split(/\s/)[0];
@@ -610,7 +665,7 @@ export const commit = (ctx: ReleaseContext) => {
   if (!readChangelogSection(changelog, version)) {
     throw new Error(`${CHANGELOG} has no [${version}] section. Run prepare first.`);
   }
-  if (splitUnreleased(changelog).body) {
+  if (hasEntries(splitUnreleased(changelog).body)) {
     throw new Error(
       `${CHANGELOG} has entries under [Unreleased] that would miss v${version}. Rerun prepare to merge them into [${version}].`
     );
@@ -631,19 +686,29 @@ export const commit = (ctx: ReleaseContext) => {
   const amend = git(ctx, "log", "-1", "--format=%s") === message;
 
   if (!changes.length) {
-    if (!amend) {
+    if (amend) {
+      ctx.log(`commit: ${git(ctx, "log", "-1", "--format=%h %s")} (already committed)`);
+      return;
+    }
+    if (versionAt(ctx, REMOTE_BASE) === version) {
       throw new Error("Nothing to commit. Run prepare first.");
     }
-    ctx.log(`commit: ${git(ctx, "log", "-1", "--format=%h %s")} (already committed)`);
-    return;
   }
 
-  git(ctx, "add", "--", ...changes.map(change => change.file));
-  git(ctx, "commit", "--quiet", ...(amend ? ["--amend", "--no-edit"] : ["-m", message]));
+  // All changes are tracked by now. Unlike paths, `--update` also accepts staged deletions.
+  git(ctx, "add", "--update");
+  // Empty when the release files are already committed below a later fix or merge.
+  git(
+    ctx,
+    "commit",
+    "--quiet",
+    "--allow-empty",
+    ...(amend ? ["--amend", "--no-edit"] : ["-m", message])
+  );
   ctx.log(
     `commit: ${git(ctx, "log", "-1", "--format=%h %s")} (${amend ? "amended" : "created"})`
   );
-  ctx.log(`files: ${changes.map(change => change.file).join(", ")}`);
+  ctx.log(`files: ${changes.map(change => change.file).join(", ") || "none"}`);
 };
 
 export const pr = (ctx: ReleaseContext, force: boolean) => {
@@ -707,15 +772,9 @@ export const pr = (ctx: ReleaseContext, force: boolean) => {
       ".[0].url // empty",
     ])
     .trim();
-  const body = buildPrBody(
-    version,
-    readChangelogSection(readChangelog(ctx), version) ?? ""
-  );
-
   if (existing) {
-    // The body mirrors the changelog section, which may have changed since the PR opened.
-    ctx.gh(["pr", "edit", existing, "--body-file", "-"], body);
-    ctx.log(`pr: ${existing} (updated, body refreshed from ${CHANGELOG})`);
+    // The body only holds the release steps; the notes preview comment follows each push.
+    ctx.log(`pr: ${existing} (exists)`);
     return;
   }
 
@@ -733,7 +792,7 @@ export const pr = (ctx: ReleaseContext, force: boolean) => {
         "--body-file",
         "-",
       ],
-      body
+      buildPrBody(version)
     )
     .trim();
   ctx.log(`pr: ${url} (created)`);

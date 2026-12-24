@@ -78,8 +78,9 @@ Thank you for your interest in contributing to **Lightweight Charts React Compon
    - Click "New Pull Request".
    - Select your branch and submit the PR with a clear description.
 5. **Release**:
-   Maintainers release from a `release-vX.Y.Z` branch: a single `chore: vX.Y.Z` commit with the version bump and the new `CHANGELOG.md` section, a release PR to `main`, and an annotated `vX.Y.Z` tag on that commit. The version follows [Semantic Versioning](https://semver.org/).
+   Maintainers release from a `release-vX.Y.Z` branch: a `chore: vX.Y.Z` commit with the version bump and the new `CHANGELOG.md` section as its last commit, a release PR to `main`, and an annotated `vX.Y.Z` tag on that commit. The version follows [Semantic Versioning](https://semver.org/).
    Then run the `Release` workflow in the GitHub Actions tab on the `vX.Y.Z` tag (a branch ref fails its tag check). It publishes to npm and JSR, so a failed release never reaches `main`; merge the release PR with a merge commit after it succeeds.
+   The GitHub release notes are the `[X.Y.Z]` section of `CHANGELOG.md`, rendered by `node scripts/release-notes.mts`; the release PR shows them in a preview comment.
    `node scripts/release.mts` automates these steps and backs the `release-manager` agent skill.
 
 ## Issues and Feature Requests

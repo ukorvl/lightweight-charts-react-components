@@ -14,12 +14,10 @@ export default defineConfig({
       reportsDirectory: "coverage",
       exclude: ["**/index.{ts,tsx}", "**/types.{ts,tsx}"],
       thresholds: {
-        global: {
-          statements: 95,
-          branches: 95,
-          functions: 95,
-          lines: 95,
-        },
+        statements: 95,
+        branches: 95,
+        functions: 95,
+        lines: 95,
       },
     },
     setupFiles: ["@testing-library/jest-dom/vitest", "tests/setupMatchMedia.ts"],

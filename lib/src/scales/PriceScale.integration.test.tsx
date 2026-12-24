@@ -8,6 +8,7 @@ import type { ChartApiRef } from "@/chart/types";
 import { Pane } from "@/pane";
 import { HistogramSeries, LineSeries } from "@/series";
 import { PriceScale } from "./PriceScale";
+import type { PriceScaleApiRef } from "./types";
 import type { IChartApi, Time } from "lightweight-charts";
 
 // Renders a real lightweight-charts instance (development build, which throws on unknown
@@ -114,6 +115,33 @@ describe("PriceScale with a real chart", () => {
     expect(chart.priceScale("right", 0).options().scaleMargins).toEqual(
       nextOptions.scaleMargins
     );
+  });
+
+  it("resolves api() to the current pane after a pane above is removed", () => {
+    const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
+    const priceScaleRef = createRef<PriceScaleApiRef>();
+    const options = { invertScale: false };
+    const TwoPanes = ({ showFirst }: { showFirst: boolean }) => (
+      <Chart ref={chartRef} options={chartOptions}>
+        {showFirst && (
+          <Pane key="first">
+            <LineSeries data={data} />
+          </Pane>
+        )}
+        <Pane key="second">
+          <LineSeries data={data} />
+          <PriceScale ref={priceScaleRef} id="right" options={options} />
+        </Pane>
+      </Chart>
+    );
+
+    const { rerender } = render(<TwoPanes showFirst />);
+    rerender(<TwoPanes showFirst={false} />);
+    priceScaleRef.current!.api()!.applyOptions({ invertScale: true });
+
+    const chart = chartRef.current!.api()!;
+    expect(chart.panes()).toHaveLength(1);
+    expect(chart.priceScale("right", 0).options().invertScale).toBe(true);
   });
 
   it("follows a nested overlay price scale when its id changes", () => {

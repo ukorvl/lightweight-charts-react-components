@@ -1,5 +1,8 @@
 name: Release Notes on PR
 
+# Comments on release PRs with the exact GitHub release text, rendered from the version
+# section of lib/CHANGELOG.md, and fails when that section is missing or invalid.
+
 on:
   pull_request:
     branches:
@@ -12,7 +15,8 @@ concurrency:
 jobs:
   pr-release-notes:
     name: Generate Release Notes on PR
-    if: startsWith(github.head_ref, 'release')
+    # Cheap prefilter; the preview step matches the exact release-vX.Y.Z name.
+    if: startsWith(github.head_ref, 'release-v')
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -22,36 +26,27 @@ jobs:
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          fetch-depth: 0
+          # The release is tagged on the branch head; the merge ref may carry newer
+          # [Unreleased] entries from main.
+          ref: ${{ github.event.pull_request.head.sha }}
 
-      - name: Get latest tag
-        id: latest_tag
-        run: |
-          tag=$(git describe --tags --abbrev=0 origin/main || echo "")
-          echo "Latest tag: $tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: ".nvmrc"
 
-      - name: Generate release notes
-        id: release_notes
-        run: |
-          since="${{ steps.latest_tag.outputs.tag }}"
-          if [ -z "$since" ]; then
-            notes=$(git log --pretty=format:'- %s (%h)' origin/main..HEAD)
-          else
-            notes=$(git log --pretty=format:'- %s (%h)' "$since"..HEAD)
-          fi
-          echo "RELEASE_NOTES<<EOF" >> $GITHUB_ENV
-          echo "$notes" >> $GITHUB_ENV
-          echo "EOF" >> $GITHUB_ENV
+      # Writes nothing for a branch that is not release-vX.Y.Z. The file is in the workspace
+      # so the next step can test for it with hashFiles.
+      - name: Render release notes preview
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: node scripts/release-notes.mts preview --branch "$HEAD_REF" --out release-notes-preview.md
 
-      - name: Post release notes as PR comment
+      # Also runs after a failed render: the preview file then explains the changelog error.
+      # No file means a skipped branch or an earlier failed step, with nothing to post.
+      - name: Post release notes preview as PR comment
+        if: ${{ !cancelled() && hashFiles('release-notes-preview.md') != '' }}
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
-          message: |
-            ## Release Notes (Preview)
-            This pull request is created for the release branch `${{ github.head_ref }}`.
-            Please find below the list of changes that will be included in the expected release.
-            
-            ### Changes since last release:
-            ${{ env.RELEASE_NOTES }}
+          path: release-notes-preview.md
           recreate: true
