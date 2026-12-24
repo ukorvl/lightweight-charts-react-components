@@ -7,11 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Changed
 - remove `ref` from the TypeScript type for `containerProps`. Pass the wrapper div ref through `containerRef`
+- when a `containerRef` callback returns a cleanup function, call that function on detach instead of calling the ref with `null`, also on React 18
 
 ### Fixed
 - keep `PriceScale.api()` bound to its current pane after a pane above is removed, even when the component does not re-render
 - initialize all chart types when an object or callback ref is passed through `containerProps` at runtime
-- make chart container refs available to parent layout effects on mount
+- create the chart in the new wrapper div when `containerProps.key` changes
 
 ## [2.8.1] - 2026-11-27
 ### Fixed

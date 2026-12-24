@@ -15,16 +15,14 @@ type ChartContainerProps = Pick<GenericChartProps, "containerProps" | "container
  *
  * @param ref - The ref to attach.
  * @param nodeRef - The container node assigned during DOM attachment.
- * @param containerKey - The React key that determines when the div is replaced.
  * @example
  * ```ts
- * useAttachedRef(containerRef, nodeRef, containerKey);
+ * useAttachedRef(containerRef, nodeRef);
  * ```
  */
 const useAttachedRef = (
   ref: Ref<HTMLDivElement> | undefined,
-  nodeRef: RefObject<HTMLDivElement | null>,
-  containerKey: string | undefined
+  nodeRef: RefObject<HTMLDivElement | null>
 ): void => {
   useLayoutEffect(() => {
     const node = nodeRef.current;
@@ -37,11 +35,39 @@ const useAttachedRef = (
       : () => {
           assignRef(ref, null);
         };
-  }, [ref, nodeRef, containerKey]);
+  }, [ref, nodeRef]);
+};
+
+const ContainerDiv = ({
+  children,
+  containerProps,
+  containerRef,
+}: ChartContainerProps & Required<Pick<ChartContainerProps, "containerProps">>) => {
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const nodeRef = useRef<HTMLDivElement>(null);
+  const { ref: legacyRef, ...divProps } = containerProps as JSX.IntrinsicElements["div"];
+
+  const attachContainer = useCallback((node: HTMLDivElement | null) => {
+    nodeRef.current = node;
+    setContainer(node);
+  }, []);
+
+  // Read the node in this commit so parent layout effects can use the refs.
+  useAttachedRef(containerRef, nodeRef);
+  // The same ref passed through both props is attached only once.
+  useAttachedRef(legacyRef === containerRef ? undefined : legacyRef, nodeRef);
+
+  return (
+    <div aria-hidden={true} {...divProps} ref={attachContainer}>
+      {container && children(container)}
+    </div>
+  );
 };
 
 /**
  * Mounts the chart once its wrapper div is available.
+ * A new `containerProps.key` resets the whole container, so the chart is always
+ * created in the current div.
  *
  * @param props - The container attributes, refs, and chart render function.
  * @returns The wrapper div.
@@ -54,37 +80,8 @@ const useAttachedRef = (
  * </ChartContainer>
  * ```
  */
-export const ChartContainer = ({
-  children,
-  containerProps,
-  containerRef,
-}: ChartContainerProps) => {
-  const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const nodeRef = useRef<HTMLDivElement>(null);
-  const {
-    key,
-    ref: legacyRef,
-    ...divProps
-  } = (containerProps ?? {}) as JSX.IntrinsicElements["div"];
-  const containerKey = key === undefined ? undefined : String(key);
+export const ChartContainer = ({ containerProps, ...rest }: ChartContainerProps) => {
+  const { key, ...divProps } = containerProps ?? {};
 
-  const attachContainer = useCallback((node: HTMLDivElement | null) => {
-    nodeRef.current = node;
-    setContainer(node);
-  }, []);
-
-  // Read the node in this commit so parent layout effects can use the refs.
-  useAttachedRef(containerRef, nodeRef, containerKey);
-  // The same ref passed through both props is attached only once.
-  useAttachedRef(
-    legacyRef === containerRef ? undefined : legacyRef,
-    nodeRef,
-    containerKey
-  );
-
-  return (
-    <div key={containerKey} aria-hidden={true} {...divProps} ref={attachContainer}>
-      {container && children(container)}
-    </div>
-  );
+  return <ContainerDiv key={key} containerProps={divProps} {...rest} />;
 };

@@ -54,6 +54,8 @@ export type GenericChartProps<
   /**
    * Ref for the container element rendered by the chart wrapper component.
    * The element is available in a parent layout effect on mount.
+   * If a callback ref returns a cleanup function, that function runs on detach and
+   * the ref is not called with `null`, on every supported React version.
    */
   containerRef?: Ref<HTMLDivElement>;
   /**

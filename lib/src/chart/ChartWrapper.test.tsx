@@ -132,7 +132,7 @@ describe("ChartWrapper", () => {
     expect(ref).toHaveBeenCalledTimes(1);
   });
 
-  it("forwards container refs before parent layout effects run", () => {
+  it("forwards refs before parent layout effects and moves the chart when the key changes", () => {
     const containerRef = createRef<HTMLDivElement>();
     const legacyRef = createRef<HTMLDivElement>();
     const readRefs = vi.fn();
@@ -160,6 +160,9 @@ describe("ChartWrapper", () => {
     expect(secondNode).toBeInstanceOf(HTMLDivElement);
     expect(secondNode).not.toBe(firstNode);
     expect(readRefs).toHaveBeenLastCalledWith(secondNode, secondNode);
+    expect(createChart).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(createChart).mock.calls[1]?.[0]).toBe(secondNode);
+    expect(mockChart.remove).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a stable ref attached when only the other ref changes", () => {
