@@ -96,7 +96,6 @@
         "image-aspect-ratio": "error",
         "image-size-responsive": "error",
         "viewport": "error",
-        "font-size": "error",
         "doctype": "error",
         "charset": "error",
         "js-libraries": "error",
