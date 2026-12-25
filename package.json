@@ -54,7 +54,7 @@
     "@testing-library/react": "^16.3.2",
     "@types/jsdom": "^28.0.3",
     "@types/node": "^24.10.9",
-    "@vitest/eslint-plugin": "1.6.27",
+    "@vitest/eslint-plugin": "1.6.28",
     "baseline-browser-mapping": "^2.10.21",
     "bats": "^1.13.0",
     "chalk": "^5.5.0",
