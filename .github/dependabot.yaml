@@ -24,13 +24,16 @@ updates:
         update-types: ["version-update:semver-minor"]
       - dependency-name: "@playwright/test"
         update-types: ["version-update:semver-minor"]
+      # Dependabot overwrites the React peer range in lib/package.json, so update React manually.
+      - dependency-name: "react"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
     groups:
-      react-packages:
-        patterns:
-          - "react"
-          - "react-dom"
-          - "@types/react"
-          - "@types/react-dom"
       # vitest and @vitest/coverage-v8 must stay on the same version.
       # A group covers a single update type, so security updates need a separate one.
       # Dependabot adds only packages with an open alert to a security update.
