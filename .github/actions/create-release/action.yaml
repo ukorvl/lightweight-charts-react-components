@@ -17,6 +17,8 @@ runs:
     - name: Render release notes from changelog
       env:
         TAG: ${{ inputs.tag }}
+        # Reads the commit authors for the contributors line.
+        GH_TOKEN: ${{ github.token }}
       run: node scripts/release-notes.mts render --tag "$TAG" --out "$RUNNER_TEMP/release-notes.md"
       shell: bash
 

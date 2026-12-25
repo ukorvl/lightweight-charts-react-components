@@ -104,7 +104,12 @@ const exec = (command: string, args: string[], cwd: string, input?: string) => {
   return result;
 };
 
-const runOrThrow = (command: string, args: string[], cwd: string, input?: string) => {
+export const runOrThrow = (
+  command: string,
+  args: string[],
+  cwd: string,
+  input?: string
+) => {
   const result = exec(command, args, cwd, input);
 
   if (result.status !== 0) {
