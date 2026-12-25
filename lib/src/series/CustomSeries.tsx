@@ -1,5 +1,6 @@
 import { forwardRef } from "react";
 import React from "react";
+import { useWarnOnConstructorOnlyChange } from "@/_shared/useWarnOnConstructorOnlyChange";
 import { SeriesTemplate } from "./SeriesTemplate";
 import type { SeriesApiRef, SeriesForwardRefComponent, SeriesProps } from "./types";
 import type { Time } from "lightweight-charts";
@@ -9,6 +10,8 @@ const CustomSeriesRenderFunction = <HorzScaleItem = Time,>(
   { children, ...rest }: SeriesProps<"Custom", HorzScaleItem>,
   ref: ForwardedRef<SeriesApiRef<"Custom", HorzScaleItem>>
 ): JSX.Element => {
+  useWarnOnConstructorOnlyChange("CustomSeries", "plugin", rest.plugin);
+
   return (
     <SeriesTemplate type="Custom" ref={ref} {...rest}>
       {children}
@@ -28,12 +31,12 @@ const CustomSeriesRenderFunction = <HorzScaleItem = Time,>(
  * @see {@link https://github.com/ukorvl/lightweight-charts-react-components/tree/main/examples/src/samples/CustomSeries | GroupedBarsSeries plugin implementation used in this example}
  * @example
  * ```tsx
+ * import { useState } from "react";
  * import { CustomSeries } from "lightweight-charts-react-components";
  * import { GroupedBarsSeries } from "./plugin"; // Copy from the linked demo.
  *
- * // Create the plugin once (module constant, `useMemo` or `useState`).
- * // It is only used when the series is created.
- * const plugin = new GroupedBarsSeries();
+ * // Create the plugin once per component instance. It is only used when the series is created.
+ * const [plugin] = useState(() => new GroupedBarsSeries());
  *
  * <CustomSeries
  *  data={[

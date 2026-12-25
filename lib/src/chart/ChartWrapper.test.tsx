@@ -648,6 +648,27 @@ describe("ChartWrapper", () => {
     warnSpy.mockRestore();
   });
 
+  it("does not warn when horzScaleBehavior changes together with containerProps.key", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { rerender } = render(
+      <CustomChart horzScaleBehavior={{} as never} containerProps={{ key: "a" }} />
+    );
+
+    rerender(
+      <CustomChart horzScaleBehavior={{} as never} containerProps={{ key: "b" }} />
+    );
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(createChartEx).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <CustomChart horzScaleBehavior={{} as never} containerProps={{ key: "b" }} />
+    );
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    warnSpy.mockRestore();
+  });
+
   it("does not warn when CustomChart horzScaleBehavior is stable", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const behavior = {} as never;

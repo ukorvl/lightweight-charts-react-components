@@ -35,7 +35,12 @@ const CustomChartRenderFunction = <
   }: CustomChartProps<HorzScaleItem, THorzScaleBehavior>,
   ref: ForwardedRef<ChartApiRef<HorzScaleItem, IChartApiBase<HorzScaleItem>>>
 ): JSX.Element => {
-  useWarnOnConstructorOnlyChange("CustomChart", "horzScaleBehavior", horzScaleBehavior);
+  useWarnOnConstructorOnlyChange(
+    "CustomChart",
+    "horzScaleBehavior",
+    horzScaleBehavior,
+    containerProps?.key
+  );
 
   const createCustomChart = useCallback(
     (
@@ -83,8 +88,8 @@ const CustomChartRenderFunction = <
  * @see {@link https://tradingview.github.io/lightweight-charts/docs/chart-types#custom-horizontal-scale-chart | TradingView documentation for custom horizontal scale charts}
  * @example
  * ```tsx
- * // Create the behavior once. It is only used when the chart is created.
- * const horzScaleBehavior = new (defaultHorzScaleBehavior())();
+ * // Create the behavior once per component instance. It is only used when the chart is created.
+ * const [horzScaleBehavior] = useState(() => new (defaultHorzScaleBehavior())());
  *
  * <CustomChart horzScaleBehavior={horzScaleBehavior}>
  *   <LineSeries data={[{ time: "2025-01-01", value: 100 }]} />

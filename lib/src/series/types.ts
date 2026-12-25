@@ -15,8 +15,9 @@ export type CustomSeriesUniqueProps<HorzScaleItem = Time> = {
   /**
    * Required custom pane view plugin instance used to render the custom series.
    * Used only when the series is created: changing it later has no effect (a development warning
-   * is logged). Create it once (module constant, `useMemo` or `useState`), or change the
-   * component `key` to recreate the series.
+   * is logged). Create it once per component instance (`useState(() => new X())` or `useMemo`;
+   * do not share one instance between charts), or change the component `key` to recreate the
+   * series. Unlike `SeriesPrimitive.plugin`, a new object does not recreate the series.
    */
   plugin: ICustomSeriesPaneView<HorzScaleItem>;
 };

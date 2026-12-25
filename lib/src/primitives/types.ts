@@ -36,6 +36,11 @@ type ReactivePrimitiveProps<TPrimitive, TRender> =
       plugin?: never;
     }
   | {
+      /**
+       * Primitive instance. A new object (changed identity) recreates the primitive, unlike
+       * `CustomSeries.plugin` and `CustomChart.horzScaleBehavior`, which are read only once.
+       * Keep the instance stable (`useState` or `useMemo`) to avoid recreating it on every render.
+       */
       plugin: TPrimitive;
       render?: never;
     };

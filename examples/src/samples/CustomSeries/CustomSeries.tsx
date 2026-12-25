@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { chartCommonOptions } from "@/common/chartCommonOptions";
 import { samplesLinks } from "@/samples";
 import { ChartWidgetCard } from "@/ui/ChartWidgetCard";
@@ -9,10 +10,10 @@ import {
 } from "lightweight-charts-react-components";
 import { GroupedBarsSeries } from "./plugin";
 
-// The plugin is only used when the series is created, so create it once.
-const groupedBarsPlugin = new GroupedBarsSeries();
-
 const CustomSeries = () => {
+  // The plugin is only used when the series is created, so create it once per component instance.
+  const [groupedBarsPlugin] = useState(() => new GroupedBarsSeries());
+
   return (
     <ChartWidgetCard
       title="Custom series"
