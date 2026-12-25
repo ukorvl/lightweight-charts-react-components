@@ -633,4 +633,29 @@ describe("ChartWrapper", () => {
     expect(container.firstChild).toHaveAttribute("aria-hidden", "false");
     expect(container.firstChild).toHaveAttribute("aria-label", "Custom chart");
   });
+
+  it("warns in development when CustomChart horzScaleBehavior changes after creation", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { rerender } = render(<CustomChart horzScaleBehavior={{} as never} />);
+
+    rerender(<CustomChart horzScaleBehavior={{} as never} />);
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0][0]).toContain(
+      "`horzScaleBehavior` prop of <CustomChart>"
+    );
+    expect(createChartEx).toHaveBeenCalledTimes(1);
+    warnSpy.mockRestore();
+  });
+
+  it("does not warn when CustomChart horzScaleBehavior is stable", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const behavior = {} as never;
+    const { rerender } = render(<CustomChart horzScaleBehavior={behavior} />);
+
+    rerender(<CustomChart horzScaleBehavior={behavior} />);
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });

@@ -101,6 +101,9 @@ export type CustomChartProps<
 > = GenericChartProps<HorzScaleItem, ReturnType<THorzScaleBehavior["options"]>> & {
   /**
    * Horizontal scale behavior instance passed to `createChartEx`.
+   * Used only when the chart is created: changing it later has no effect (a development warning
+   * is logged). Create it once (module constant, `useMemo` or `useState`), or change the
+   * component `key` to recreate the chart.
    */
   horzScaleBehavior: THorzScaleBehavior;
 };

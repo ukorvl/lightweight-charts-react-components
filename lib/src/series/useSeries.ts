@@ -14,6 +14,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { BaseInternalError } from "@/_shared/InternalError";
 import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
+import { useWarnOnConstructorOnlyChange } from "@/_shared/useWarnOnConstructorOnlyChange";
 import { ChartContext } from "@/chart/ChartContext";
 import type { IChartContext } from "@/chart/types";
 import { usePaneContext } from "@/pane/usePaneContext";
@@ -45,6 +46,13 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
   >;
   const { isPaneReady, isInsidePane, paneApiRef } = usePaneContext<HorzScaleItem>();
   const [isReady, setIsReady] = useState(false);
+  useWarnOnConstructorOnlyChange(
+    "CustomSeries",
+    "plugin",
+    type === "Custom"
+      ? (rest as Partial<CustomSeriesUniqueProps<HorzScaleItem>>).plugin
+      : undefined
+  );
   const dataRef = useLatestRef(data);
   const reactiveRef = useLatestRef(reactive);
   // The `data` prop the native series was last synced with. Reactive updates are diffed against

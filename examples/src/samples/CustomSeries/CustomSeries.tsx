@@ -9,6 +9,9 @@ import {
 } from "lightweight-charts-react-components";
 import { GroupedBarsSeries } from "./plugin";
 
+// The plugin is only used when the series is created, so create it once.
+const groupedBarsPlugin = new GroupedBarsSeries();
+
 const CustomSeries = () => {
   return (
     <ChartWidgetCard
@@ -38,7 +41,7 @@ const CustomSeries = () => {
               },
             },
           ]}
-          plugin={new GroupedBarsSeries()}
+          plugin={groupedBarsPlugin}
         />
         <TimeScale>
           <TimeScaleFitContentTrigger deps={[]} />

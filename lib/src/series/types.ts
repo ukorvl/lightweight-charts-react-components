@@ -14,6 +14,9 @@ import type { ReactElement, ReactNode, RefAttributes } from "react";
 export type CustomSeriesUniqueProps<HorzScaleItem = Time> = {
   /**
    * Required custom pane view plugin instance used to render the custom series.
+   * Used only when the series is created: changing it later has no effect (a development warning
+   * is logged). Create it once (module constant, `useMemo` or `useState`), or change the
+   * component `key` to recreate the series.
    */
   plugin: ICustomSeriesPaneView<HorzScaleItem>;
 };

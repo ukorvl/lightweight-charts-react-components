@@ -161,6 +161,44 @@ describe("useSeries", () => {
     expect(mockAddSeries).not.toHaveBeenCalled();
   });
 
+  it("warns in development when the custom series plugin changes after creation", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.mocked(useSafeContext).mockReturnValue({
+      chartApiRef: mockChart,
+      isReady: true,
+    });
+
+    const { rerender } = renderHook(
+      ({ plugin }) => useSeries({ type: "Custom", data: [], plugin }),
+      { initialProps: { plugin: {} as ICustomSeriesPaneView } }
+    );
+
+    rerender({ plugin: {} as ICustomSeriesPaneView });
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0][0]).toContain("`plugin` prop of <CustomSeries>");
+    expect(mockAddCustomSeries).toHaveBeenCalledTimes(1);
+    warnSpy.mockRestore();
+  });
+
+  it("does not warn when the custom series plugin is stable", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.mocked(useSafeContext).mockReturnValue({
+      chartApiRef: mockChart,
+      isReady: true,
+    });
+    const plugin = {} as ICustomSeriesPaneView;
+
+    const { rerender } = renderHook(
+      ({ p }) => useSeries({ type: "Custom", data: [], plugin: p }),
+      { initialProps: { p: plugin } }
+    );
+    rerender({ p: plugin });
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
   it("should clear the series on unmount", () => {
     vi.mocked(useSafeContext).mockReturnValue({
       chartApiRef: mockChart,

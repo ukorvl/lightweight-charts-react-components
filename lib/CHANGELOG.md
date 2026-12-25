@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- `CustomChart.horzScaleBehavior` and `CustomSeries.plugin` are documented as constructor-only props; in development, a warning is logged when their identity changes after the first render (change the component `key` to recreate)
 
 ## [2.9.0] - 2026-12-25
 ### Changed

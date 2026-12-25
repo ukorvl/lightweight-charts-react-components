@@ -31,12 +31,16 @@ const CustomSeriesRenderFunction = <HorzScaleItem = Time,>(
  * import { CustomSeries } from "lightweight-charts-react-components";
  * import { GroupedBarsSeries } from "./plugin"; // Copy from the linked demo.
  *
+ * // Create the plugin once (module constant, `useMemo` or `useState`).
+ * // It is only used when the series is created.
+ * const plugin = new GroupedBarsSeries();
+ *
  * <CustomSeries
  *  data={[
  *    { time: '2021-01-01', customValues: { values: [100, 150] } },
  *    { time: '2021-01-02', customValues: { values: [200, 250] } }
  *  ]}
- *  plugin={new GroupedBarsSeries()}
+ *  plugin={plugin}
  * />
  * ```
  */
