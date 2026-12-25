@@ -1,7 +1,7 @@
 name: Release Notes on PR
 
-# Comments on release PRs with the exact GitHub release text, rendered from the version
-# section of lib/CHANGELOG.md, and fails when that section is missing or invalid.
+# Comments on release PRs with the GitHub release text, rendered from the version section of
+# lib/CHANGELOG.md plus the contributors, and fails when that section is missing or invalid.
 
 on:
   pull_request:
@@ -40,6 +40,8 @@ jobs:
       - name: Render release notes preview
         env:
           HEAD_REF: ${{ github.head_ref }}
+          # Reads the commit authors for the contributors line.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/release-notes.mts preview --branch "$HEAD_REF" --out release-notes-preview.md
 
       # Also runs after a failed render: the preview file then explains the changelog error.

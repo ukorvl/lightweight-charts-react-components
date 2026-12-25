@@ -5,10 +5,12 @@
  * Usage: node scripts/release-notes.mts <command> [--repo <path>] [--tag <vX.Y.Z>]
  *   render [--out <file>]
  *       Print (or write) the GitHub release body: the `[X.Y.Z]` section without its heading,
- *       followed by a compare link from the previous changelog version.
+ *       followed by the contributors and a compare link, both since the previous changelog
+ *       version. GitHub shows its Contributors block only for users `@mentioned` in the body.
  *   preview --out <file> [--branch <name>]
- *       Write the release PR comment: a short header and the exact release body, or the
- *       validation error. It still exits 1 on an invalid changelog so the job fails. With
+ *       Write the release PR comment: a short header and the release body, or the validation
+ *       error. The body is exact, except that contributors are in inline code, so the comment
+ *       does not notify them. It still exits 1 on an invalid changelog so the job fails. With
  *       `--branch`, a branch that is not `release-vX.Y.Z` is skipped without writing `--out`,
  *       and X.Y.Z must be the package version.
  *   check [--base <git-ref>]
@@ -26,17 +28,25 @@
  * Reference definitions the section uses but that live elsewhere in the changelog (a footer)
  * are appended to the body, so its reference links resolve on the release page too. A
  * reference or footnote that is still undefined is an error.
+ * Contributors: `render` and `preview` ask the GitHub API through `gh` for the authors of the
+ * commits between the previous version's tag and HEAD, so they need `gh` with a token
+ * (`GH_TOKEN` in workflows) and a pushed HEAD. Bots, co-authors and authors whose email has no
+ * GitHub account are left out. A failed request is an error.
  * Outputs: text on stdout or in `--out`; errors on stderr with exit code 1.
- * Details: only Node built-ins are used, so workflows run it right after `setup-node`, without
+ * Details: no npm packages are used, so workflows run it right after `setup-node`, without
  * installing dependencies. The previous version comes from the changelog, not from git tags.
  */
 
-import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { getErrorMessage, isMainModule } from "./common.mts";
-import { findSections, hasEntries, readChangelogSection } from "./release.mts";
+import {
+  findSections,
+  hasEntries,
+  readChangelogSection,
+  runOrThrow,
+} from "./release.mts";
 
 const CHANGELOG = "lib/CHANGELOG.md";
 const PACKAGE_JSON = "lib/package.json";
@@ -244,11 +254,15 @@ export const findRelativeLinks = (markdown: string) => {
   return targets.filter(target => !/^(https?:\/\/|mailto:|\/\/)/i.test(target));
 };
 
-/** Validates the changelog for `version` and returns the GitHub release body. */
+/**
+ * Validates the changelog for `version` and returns the GitHub release body. `mentions` are the
+ * contributors as they should appear in it.
+ */
 export const renderReleaseNotes = (
   changelog: string,
   version: string,
-  repoUrl: string
+  repoUrl: string,
+  mentions: string[] = []
 ) => {
   const section = readChangelogSection(changelog, version);
 
@@ -296,12 +310,15 @@ export const renderReleaseNotes = (
     );
   }
 
+  const contributors = mentions.length
+    ? `\n\n**Contributors**: ${mentions.join(", ")}`
+    : "";
   const previous = previousVersion(changelog, version);
   const compare = previous
     ? `\n\n**Full Changelog**: ${repoUrl}/compare/v${previous}...v${version}`
     : "";
 
-  return `${body}${compare}\n`;
+  return `${body}${contributors}${compare}\n`;
 };
 
 export const buildPreview = (version: string, notes: string) =>
@@ -338,15 +355,25 @@ const readVersion = (packageJson: PackageJson) => {
   return packageJson.version;
 };
 
-const git = (repo: string, args: string[]) => {
-  const result = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
+const git = (repo: string, args: string[]) => runOrThrow("git", args, repo);
 
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`git ${args.join(" ")} failed:\n${result.stderr.trim()}`);
-  }
+/** Returns the GitHub logins of the people who authored commits between `tag` and HEAD. */
+const fetchContributors = (repo: string, repoUrl: string, tag: string) => {
+  const { pathname } = new URL(repoUrl);
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  const logins = runOrThrow(
+    "gh",
+    [
+      "api",
+      "--paginate",
+      `repos${pathname}/compare/${tag}...${head}?per_page=100`,
+      "--jq",
+      '.commits[].author | select(.type == "User") | .login',
+    ],
+    repo
+  );
 
-  return result.stdout.trim();
+  return [...new Set(logins.split("\n").filter(Boolean))];
 };
 
 /**
@@ -377,7 +404,8 @@ const readChangelog = (repo: string) => readFileSync(path.join(repo, CHANGELOG),
 
 export const main = (
   argv: string[],
-  log: (line: string) => void = line => process.stdout.write(`${line}\n`)
+  log: (line: string) => void = line => process.stdout.write(`${line}\n`),
+  readContributors = fetchContributors
 ) => {
   const { positionals, values } = parseArgs({
     args: argv,
@@ -397,9 +425,24 @@ export const main = (
     throw new Error(`Unexpected arguments: ${extra.join(" ")}\n${USAGE}`);
   }
 
+  /** Renders the body with the contributors since the previous version, if there is one. */
+  const renderWithContributors = (
+    version: string,
+    repoUrl: string,
+    toMention: (login: string) => string
+  ) => {
+    const changelog = readChangelog(repo);
+    // Validates the changelog first, so its errors do not depend on the GitHub API.
+    renderReleaseNotes(changelog, version, repoUrl);
+    const previous = previousVersion(changelog, version);
+    const logins = previous ? readContributors(repo, repoUrl, `v${previous}`) : [];
+
+    return renderReleaseNotes(changelog, version, repoUrl, logins.map(toMention));
+  };
+
   if (command === "render") {
     const { version, repoUrl } = resolveRelease(repo, values.tag);
-    const notes = renderReleaseNotes(readChangelog(repo), version, repoUrl);
+    const notes = renderWithContributors(version, repoUrl, login => `@${login}`);
 
     if (values.out) {
       writeFileSync(values.out, notes);
@@ -434,7 +477,10 @@ export const main = (
       }
       writeFileSync(
         values.out,
-        buildPreview(version, renderReleaseNotes(readChangelog(repo), version, repoUrl))
+        buildPreview(
+          version,
+          renderWithContributors(version, repoUrl, login => `\`@${login}\``)
+        )
       );
       log(`release notes preview: v${version} -> ${values.out}`);
     } catch (error) {

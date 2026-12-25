@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -48,9 +48,9 @@ const commitAll = (repo: string, message: string) => {
   git(repo, "commit", "--quiet", "-m", message);
 };
 
-const run = (repo: string, args: string[]) => {
+const run = (repo: string, args: string[], readContributors = (): string[] => []) => {
   const lines: string[] = [];
-  main([...args, "--repo", repo], line => lines.push(line));
+  main([...args, "--repo", repo], line => lines.push(line), readContributors);
   return lines.join("\n");
 };
 
@@ -570,6 +570,72 @@ describe("release-notes CLI", () => {
     expect(readFileSync(out, "utf8")).toBe(
       `## Release notes preview\n\nThe GitHub release \`v2.7.0\` will be published with the text below, taken from the \`[2.7.0]\` section of \`lib/CHANGELOG.md\`.\n\n---\n\n${renderReleaseNotes(changelog(), "2.7.0", REPO_URL)}`
     );
+  });
+
+  it("mentions contributors in the release but only names them in the preview", () => {
+    const repo = setupRepo();
+    const out = path.join(repo, "preview.md");
+    const readContributors = vi.fn(() => ["ukorvl", "octo-cat"]);
+    const body = (contributors: string) =>
+      `### Fixed\n- new fix\n\n**Contributors**: ${contributors}\n\n**Full Changelog**: ${REPO_URL}/compare/v2.6.1...v2.7.0`;
+
+    expect(run(repo, ["render"], readContributors)).toBe(body("@ukorvl, @octo-cat"));
+    run(repo, ["preview", "--out", out], readContributors);
+    expect(readFileSync(out, "utf8")).toContain(body("`@ukorvl`, `@octo-cat`"));
+    expect(readContributors.mock.calls).toEqual([
+      [repo, REPO_URL, "v2.6.1"],
+      [repo, REPO_URL, "v2.6.1"],
+    ]);
+  });
+
+  it("does not look up contributors without a need", () => {
+    const readContributors = vi.fn(() => ["ukorvl"]);
+
+    // The first version has nothing to compare with.
+    expect(run(setupRepo("2.6.1"), ["render"], readContributors)).toBe(
+      "### Fixed\n- old fix"
+    );
+    run(setupRepo(), ["check"], readContributors);
+    expect(() => run(setupRepo("2.8.0"), ["render"], readContributors)).toThrow(
+      'no "## [2.8.0]" section'
+    );
+    expect(readContributors).not.toHaveBeenCalled();
+  });
+
+  it("reads each commit author since the previous tag once through gh", () => {
+    const repo = setupRepo();
+    const bin = createTempDir();
+    const gh = (script: string) => {
+      writeTextFile(path.join(bin, "gh"), `#!/bin/sh\n${script}\n`);
+      chmodSync(path.join(bin, "gh"), 0o755);
+    };
+    const render = () => {
+      const lines: string[] = [];
+      main(["render", "--repo", repo], line => lines.push(line));
+      return lines.join("\n");
+    };
+
+    git(repo, "init", "--quiet", "-b", "main");
+    commitAll(repo, "init");
+    const head = git(repo, "rev-parse", "HEAD").toString().trim();
+    const originalPath = process.env.PATH;
+    process.env.PATH = `${bin}${path.delimiter}${originalPath}`;
+
+    try {
+      gh(`printf '%s\\n' "$@" > "${bin}/args"; printf 'ukorvl\\nocto-cat\\nukorvl\\n'`);
+      expect(render()).toContain("**Contributors**: @ukorvl, @octo-cat\n");
+      expect(readFileSync(path.join(bin, "args"), "utf8")).toContain(
+        `repos/owner/repo/compare/v2.6.1...${head}?per_page=100\n`
+      );
+
+      gh("");
+      expect(render()).not.toContain("Contributors");
+
+      gh("echo 'HTTP 404' >&2; exit 1");
+      expect(render).toThrow(/^gh api .* failed:\nHTTP 404$/);
+    } finally {
+      process.env.PATH = originalPath;
+    }
   });
 
   it("writes the validation error into the preview and still fails", () => {
