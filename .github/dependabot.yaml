@@ -31,6 +31,19 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+      # vitest and @vitest/coverage-v8 must stay on the same version.
+      # A group covers a single update type, so security updates need a separate one.
+      # Dependabot adds only packages with an open alert to a security update.
+      vitest:
+        applies-to: "version-updates"
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+      vitest-security:
+        applies-to: "security-updates"
+        patterns:
+          - "vitest"
+          - "@vitest/*"
     labels:
       - "dependencies"
   - package-ecosystem: "npm"
