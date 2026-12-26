@@ -20,6 +20,8 @@ concurrency:
 permissions:
   contents: read
 
+cache-mode: none
+
 jobs:
   validate-github:
     name: Validate GitHub config

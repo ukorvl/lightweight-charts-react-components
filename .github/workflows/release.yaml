@@ -22,6 +22,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.run_id }}
   cancel-in-progress: true
 
+# No job may restore a cache, because anything written there could end up in the published package.
+cache-mode: none
+
 jobs:
   check-semver-tag:
     runs-on: ubuntu-latest
@@ -56,6 +59,7 @@ jobs:
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: ".nvmrc"
+          package-manager-cache: false
 
       - name: Check Changelog
         env:
