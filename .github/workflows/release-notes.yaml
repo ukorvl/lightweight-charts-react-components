@@ -34,6 +34,7 @@ jobs:
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: ".nvmrc"
+          package-manager-cache: false
 
       # Writes nothing for a branch that is not release-vX.Y.Z. The file is in the workspace
       # so the next step can test for it with hashFiles.

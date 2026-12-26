@@ -16,6 +16,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.run_id }}
   cancel-in-progress: true
 
+cache-mode: none
+
 jobs:
   deploy:
     name: Deploy examples

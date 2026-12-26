@@ -14,6 +14,8 @@ concurrency:
 permissions:
   contents: read
 
+cache-mode: none
+
 jobs:
   build-lint:
     name: Lint code
