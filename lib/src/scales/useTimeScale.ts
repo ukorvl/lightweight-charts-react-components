@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
 import { ChartContext } from "@/chart/ChartContext";
 import type { IChartContext } from "@/chart/types";
@@ -19,6 +20,9 @@ export const useTimeScale = <HorzScaleItem = Time>({
   ) as IChartContext<HorzScaleItem, IChartApiBase<HorzScaleItem>>;
   const { isPaneReady, isInsidePane } = usePaneContext<HorzScaleItem>();
   const [isReady, setIsReady] = useState(false);
+  const optionsRef = useLatestRef(options);
+  const visibleRangeRef = useLatestRef(visibleRange);
+  const visibleLogicalRangeRef = useLatestRef(visibleLogicalRange);
 
   const timeScaleApiRef = useRef<TimeScaleApiRef<HorzScaleItem>>({
     _timeScale: null,
@@ -38,14 +42,14 @@ export const useTimeScale = <HorzScaleItem = Time>({
 
       this._timeScale = chartApi.timeScale();
 
-      this._timeScale.applyOptions(options);
+      this._timeScale.applyOptions(optionsRef.current);
 
-      if (visibleRange) {
-        this._timeScale.setVisibleRange(visibleRange);
+      if (visibleRangeRef.current) {
+        this._timeScale.setVisibleRange(visibleRangeRef.current);
       }
 
-      if (visibleLogicalRange) {
-        this._timeScale.setVisibleLogicalRange(visibleLogicalRange);
+      if (visibleLogicalRangeRef.current) {
+        this._timeScale.setVisibleLogicalRange(visibleLogicalRangeRef.current);
       }
 
       setIsReady(true);
