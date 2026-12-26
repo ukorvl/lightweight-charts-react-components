@@ -32,10 +32,20 @@ type ReactivePrimitiveApiRef<TPrimitive> = {
 
 type ReactivePrimitiveProps<TPrimitive, TRender> =
   | {
+      /**
+       * Function that creates the primitive. A new function (changed identity) recreates the
+       * primitive. Keep it stable (module-level function or `useCallback`) to avoid recreating
+       * it on every render.
+       */
       render: TRender;
       plugin?: never;
     }
   | {
+      /**
+       * Primitive instance. A new object (changed identity) recreates the primitive, unlike
+       * `CustomSeries.plugin` and `CustomChart.horzScaleBehavior`, which are read only once.
+       * Keep the instance stable (`useState` or `useMemo`) to avoid recreating it on every render.
+       */
       plugin: TPrimitive;
       render?: never;
     };

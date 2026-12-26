@@ -4,7 +4,6 @@ import {
   type AreaSeriesOptions,
   type ChartOptions,
   type DeepPartial,
-  type IHorzScaleBehavior,
   type LineData,
   type LineSeriesOptions,
   type LocalizationOptions,
@@ -74,8 +73,6 @@ class QuarterScaleBehavior extends BaseQuarterScaleBehavior {
     );
   }
 }
-
-const quarterScaleBehavior: IHorzScaleBehavior<Time> = new QuarterScaleBehavior();
 
 const optionsChartData = [
   { time: 80, value: 0.48 },
@@ -188,7 +185,7 @@ export {
   optionsChartData,
   optionsChartOptions,
   optionsSeriesOptions,
-  quarterScaleBehavior,
+  QuarterScaleBehavior,
   yieldCurveAreaData,
   yieldCurveAreaOptions,
   yieldCurveChartOptions,

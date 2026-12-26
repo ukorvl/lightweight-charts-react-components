@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { chartCommonOptions } from "@/common/chartCommonOptions";
 import { samplesLinks } from "@/samples";
 import { ChartWidgetCard } from "@/ui/ChartWidgetCard";
@@ -10,6 +11,9 @@ import {
 import { GroupedBarsSeries } from "./plugin";
 
 const CustomSeries = () => {
+  // The plugin is only used when the series is created, so create it once per component instance.
+  const [groupedBarsPlugin] = useState(() => new GroupedBarsSeries());
+
   return (
     <ChartWidgetCard
       title="Custom series"
@@ -38,7 +42,7 @@ const CustomSeries = () => {
               },
             },
           ]}
-          plugin={new GroupedBarsSeries()}
+          plugin={groupedBarsPlugin}
         />
         <TimeScale>
           <TimeScaleFitContentTrigger deps={[]} />

@@ -20,7 +20,7 @@ import {
   optionsChartData,
   optionsChartOptions,
   optionsSeriesOptions,
-  quarterScaleBehavior,
+  QuarterScaleBehavior,
   yieldCurveAreaData,
   yieldCurveAreaOptions,
   yieldCurveChartOptions,
@@ -76,8 +76,10 @@ const YieldCurveChartExample = () => {
 };
 
 const CustomChartExample = () => {
+  const [quarterScaleBehavior] = useState(() => new QuarterScaleBehavior());
+
   return (
-    <CustomChart<Time, typeof quarterScaleBehavior>
+    <CustomChart<Time, QuarterScaleBehavior>
       horzScaleBehavior={quarterScaleBehavior}
       options={customChartOptions}
       containerProps={chartContainerProps}

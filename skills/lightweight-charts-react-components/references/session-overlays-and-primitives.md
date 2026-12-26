@@ -223,12 +223,16 @@ interface. An empty object is not a valid plugin, and omitting `plugin` is a
 TypeScript error (or a runtime error for JavaScript consumers). The
 [grouped-bars demo](https://github.com/ukorvl/lightweight-charts-react-components/tree/main/examples/src/samples/CustomSeries)
 includes a complete renderer implementation. This component accepts that plugin
-and data matching its expected `customValues` shape:
+and data matching its expected `customValues` shape. `plugin` is read only when the
+series is created, so keep one stable instance per component (for example
+`useState(() => new MyPlugin())` or `useMemo`) and do not pass a new object on every render.
+This is the opposite of `SeriesPrimitive.plugin` and `PanePrimitive.plugin`, where a new object recreates the primitive:
 
 ```tsx
 import type { CustomData, ICustomSeriesPaneView } from "lightweight-charts";
 import { Chart, CustomSeries } from "lightweight-charts-react-components";
 
+// `plugin` must be a stable instance, e.g. created once with `useState(() => new MyPlugin())`.
 export function CustomSeriesChart({
   plugin,
   data,
