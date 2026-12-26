@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
+import { emptyOptions } from "@/_shared/emptyOptions";
 import { BaseInternalError } from "@/_shared/InternalError";
 import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
@@ -7,7 +8,7 @@ import { usePaneContext } from "@/pane/usePaneContext";
 import { SeriesContext } from "@/series/SeriesContext";
 import type { PriceScaleProps, PriceScaleApiRef } from "./types";
 
-export const usePriceScale = ({ options = {}, id }: PriceScaleProps) => {
+export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) => {
   const { isReady: chartIsReady, chartApiRef: chart } = useSafeContext(ChartContext);
   const { isInsidePane, isPaneReady, paneApiRef } = usePaneContext();
   // Custom (overlay) price scales exist only after a series that uses them is added,

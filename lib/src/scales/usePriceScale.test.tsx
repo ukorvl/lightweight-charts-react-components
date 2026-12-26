@@ -8,6 +8,7 @@ import { usePaneContext } from "@/pane/usePaneContext";
 import { SeriesContext } from "@/series/SeriesContext";
 import type { ISeriesContext } from "@/series/types";
 import { usePriceScale } from "./usePriceScale";
+import type { PriceScaleProps } from "./types";
 import type { ReactNode } from "react";
 
 vi.mock("@/_shared/useSafeContext");
@@ -150,6 +151,34 @@ describe("usePriceScale", () => {
     expect(mockApplyOptions).toHaveBeenCalledWith({
       autoScale: false,
     });
+  });
+
+  it.each<[string, PriceScaleProps["options"]]>([
+    ["omitted", undefined],
+    ["memoized", { autoScale: true }],
+  ])("does not reapply %s options on unrelated rerenders", (_label, options) => {
+    vi.mocked(useSafeContext).mockReturnValue({
+      isReady: true,
+      chartApiRef: mockChart,
+    });
+
+    vi.mocked(usePaneContext).mockReturnValue({
+      isPaneReady: true,
+      isInsidePane: true,
+      paneApiRef: mockPane,
+    });
+
+    const { rerender } = renderHook(() =>
+      usePriceScale({
+        id: "right",
+        options,
+      })
+    );
+
+    mockApplyOptions.mockClear();
+    rerender();
+
+    expect(mockApplyOptions).not.toHaveBeenCalled();
   });
 
   it("updates the priceScale when the id changes", () => {

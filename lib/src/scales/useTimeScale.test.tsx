@@ -188,6 +188,35 @@ describe("useTimeScale", () => {
     });
   });
 
+  it("does not reapply omitted options on unrelated rerenders", () => {
+    vi.mocked(useSafeContext).mockReturnValue({
+      isReady: true,
+      chartApiRef: mockChart,
+    });
+
+    const { rerender } = renderHook(() => useTimeScale({}));
+
+    mockApplyOptions.mockClear();
+    rerender();
+
+    expect(mockApplyOptions).not.toHaveBeenCalled();
+  });
+
+  it("does not reapply memoized options on unrelated rerenders", () => {
+    vi.mocked(useSafeContext).mockReturnValue({
+      isReady: true,
+      chartApiRef: mockChart,
+    });
+    const options = { rightOffset: 1 };
+
+    const { rerender } = renderHook(() => useTimeScale({ options }));
+
+    mockApplyOptions.mockClear();
+    rerender();
+
+    expect(mockApplyOptions).not.toHaveBeenCalled();
+  });
+
   it("sets visible range", () => {
     vi.mocked(useSafeContext).mockReturnValue({
       isReady: true,

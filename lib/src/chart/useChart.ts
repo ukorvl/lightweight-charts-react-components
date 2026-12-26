@@ -5,6 +5,7 @@ import {
   type Time,
 } from "lightweight-charts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { emptyOptions } from "@/_shared/emptyOptions";
 import { defaultChartOptions } from "./defaultChartOptions";
 import type {
   ChartApiInstance,
@@ -21,7 +22,7 @@ export const useChart = <
   container,
   onClick,
   onCrosshairMove,
-  options = {},
+  options = emptyOptions,
   onDblClick,
   createChartApi = createChart as unknown as CreateChartApi<
     HorzScaleItem,
