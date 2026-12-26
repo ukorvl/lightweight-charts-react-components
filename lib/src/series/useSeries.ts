@@ -47,6 +47,8 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
   const [isReady, setIsReady] = useState(false);
   const dataRef = useLatestRef(data);
   const reactiveRef = useLatestRef(reactive);
+  const optionsRef = useLatestRef(options);
+  const seriesOrderRef = useLatestRef(seriesOrder);
   // The `data` prop the native series was last synced with. Reactive updates are diffed against
   // it instead of `seriesApi.data()`, which copies every point into new objects on each call.
   // `null` means the native data is unknown: no series yet, or `reactive` is off.
@@ -76,7 +78,7 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
 
           // TODO: Fix this type cast and infer the correct type
           (this._series as unknown as ISeriesApi<"Custom", HorzScaleItem>) =
-            chartApi.addCustomSeries(plugin, options, paneIndex);
+            chartApi.addCustomSeries(plugin, optionsRef.current, paneIndex);
         } else {
           if (chartKind === "yield-curve" && type !== "Area" && type !== "Line") {
             // TODO: Link this error to docs covering YieldCurveChart series constraints.
@@ -90,7 +92,7 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
 
           this._series = chartApi.addSeries(
             seriesMap[type as SeriesTypeWithoutCustom] as SeriesDefinition<T>,
-            options,
+            optionsRef.current,
             paneIndex
           );
         }
@@ -98,8 +100,8 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
         const initialData = dataRef.current;
         this._series?.setData(initialData);
         syncedDataRef.current = reactiveRef.current ? initialData : null;
-        if (seriesOrder !== undefined) {
-          this._series?.setSeriesOrder(seriesOrder);
+        if (seriesOrderRef.current !== undefined) {
+          this._series?.setSeriesOrder(seriesOrderRef.current);
         }
         setIsReady(true);
       }
