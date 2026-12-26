@@ -5,8 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [2.9.1] - 2026-12-26
 ### Changed
-- `CustomChart.horzScaleBehavior` and `CustomSeries.plugin` are documented as constructor-only props; changing them after the first render has no effect (change the component `key` to recreate). Primitive `plugin` props are documented as recreating the primitive when the object changes
+- document `CustomChart.horzScaleBehavior` and `CustomSeries.plugin` as constructor-only props. Changing them after the first render has no effect, change the component `key` to recreate the chart or series
+- document that a new `plugin` object or `render` function recreates pane and series primitives
 
 ## [2.9.0] - 2026-12-25
 ### Changed
