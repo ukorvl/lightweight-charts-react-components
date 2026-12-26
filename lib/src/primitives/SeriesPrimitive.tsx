@@ -32,8 +32,11 @@ const SeriesPrimitiveRenderFunction = <T extends SeriesType, HorzScaleItem = Tim
  * @see {@link https://tradingview.github.io/lightweight-charts/docs/plugins/series-primitives | TradingView documentation for series primitive}
  * @example
  * ```tsx
- * <SeriesPrimitive render={{}} />
- * <SeriesPrimitive plugin={{}} />
+ * // Keep the plugin stable: a new object recreates the primitive.
+ * const [plugin] = useState(() => new MyPrimitive());
+ *
+ * <SeriesPrimitive render={renderPrimitive} />
+ * <SeriesPrimitive plugin={plugin} />
  * ```
  */
 export const SeriesPrimitive = forwardRef(

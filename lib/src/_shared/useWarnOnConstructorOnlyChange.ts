@@ -10,8 +10,6 @@ import { useEffect, useRef } from "react";
  * @param componentName - Component name shown in the warning.
  * @param propName - Prop name shown in the warning.
  * @param value - Current prop value.
- * @param instanceKey - Optional key of the native instance's lifetime. When it changes, the native
- * instance is recreated with the current `value`, so the baseline and the once-only flag are reset.
  * @example
  * ```ts
  * useWarnOnConstructorOnlyChange("CustomSeries", "plugin", plugin);
@@ -20,23 +18,13 @@ import { useEffect, useRef } from "react";
 export const useWarnOnConstructorOnlyChange = (
   componentName: string,
   propName: string,
-  value: unknown,
-  instanceKey?: unknown
+  value: unknown
 ): void => {
-  const baselineRef = useRef({ value, instanceKey });
+  const initialValueRef = useRef(value);
   const hasWarnedRef = useRef(false);
 
   useEffect(() => {
-    const baseline = baselineRef.current;
-
-    if (!Object.is(baseline.instanceKey, instanceKey)) {
-      // The native instance was recreated and picked up the current value.
-      baselineRef.current = { value, instanceKey };
-      hasWarnedRef.current = false;
-      return;
-    }
-
-    if (hasWarnedRef.current || Object.is(baseline.value, value)) return;
+    if (hasWarnedRef.current || Object.is(initialValueRef.current, value)) return;
 
     if (process.env.NODE_ENV !== "production") {
       hasWarnedRef.current = true;
@@ -49,5 +37,5 @@ export const useWarnOnConstructorOnlyChange = (
           "recreate it."
       );
     }
-  }, [componentName, propName, value, instanceKey]);
+  }, [componentName, propName, value]);
 };

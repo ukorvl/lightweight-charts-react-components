@@ -39,21 +39,6 @@ describe("useWarnOnConstructorOnlyChange", () => {
     expect(warnSpy.mock.calls[0][0]).toContain("`plugin` prop of <CustomSeries>");
   });
 
-  it("does not warn and resets the baseline when the instance key changes", () => {
-    const { rerender } = renderHook(
-      ({ v, k }) => useWarnOnConstructorOnlyChange("CustomChart", "behavior", v, k),
-      { initialProps: { v: {}, k: "a" } }
-    );
-
-    const recreatedValue = {};
-    rerender({ v: recreatedValue, k: "b" });
-    rerender({ v: recreatedValue, k: "b" });
-    expect(warnSpy).not.toHaveBeenCalled();
-
-    rerender({ v: {}, k: "b" });
-    expect(warnSpy).toHaveBeenCalledTimes(1);
-  });
-
   it("does not warn in production", () => {
     vi.stubEnv("NODE_ENV", "production");
     const { rerender } = renderHook(

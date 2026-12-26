@@ -22,6 +22,24 @@ type CustomChartForwardRefComponent = (<
   displayName: string;
 };
 
+/**
+ * Warns when `horzScaleBehavior` changes after the chart was created. It is rendered inside the
+ * chart container, so React resets it together with the chart when the container is recreated.
+ *
+ * @param props - Component props.
+ * @param props.behavior - Current `horzScaleBehavior` value.
+ * @returns Nothing, the component renders no DOM.
+ * @example
+ * ```tsx
+ * <BehaviorChangeWarning behavior={horzScaleBehavior} />
+ * ```
+ */
+const BehaviorChangeWarning = ({ behavior }: { behavior: unknown }): null => {
+  useWarnOnConstructorOnlyChange("CustomChart", "horzScaleBehavior", behavior);
+
+  return null;
+};
+
 const CustomChartRenderFunction = <
   HorzScaleItem,
   THorzScaleBehavior extends IHorzScaleBehavior<HorzScaleItem>,
@@ -35,13 +53,6 @@ const CustomChartRenderFunction = <
   }: CustomChartProps<HorzScaleItem, THorzScaleBehavior>,
   ref: ForwardedRef<ChartApiRef<HorzScaleItem, IChartApiBase<HorzScaleItem>>>
 ): JSX.Element => {
-  useWarnOnConstructorOnlyChange(
-    "CustomChart",
-    "horzScaleBehavior",
-    horzScaleBehavior,
-    containerProps?.key
-  );
-
   const createCustomChart = useCallback(
     (
       chartContainer: HTMLElement,
@@ -59,19 +70,22 @@ const CustomChartRenderFunction = <
   return (
     <ChartContainer containerProps={containerProps} containerRef={containerRef}>
       {container => (
-        <ChartComponent<
-          HorzScaleItem,
-          IChartApiBase<HorzScaleItem>,
-          ReturnType<THorzScaleBehavior["options"]>
-        >
-          ref={ref}
-          container={container}
-          createChartApi={createCustomChart}
-          chartKind="custom"
-          {...rest}
-        >
-          {children}
-        </ChartComponent>
+        <>
+          <BehaviorChangeWarning behavior={horzScaleBehavior} />
+          <ChartComponent<
+            HorzScaleItem,
+            IChartApiBase<HorzScaleItem>,
+            ReturnType<THorzScaleBehavior["options"]>
+          >
+            ref={ref}
+            container={container}
+            createChartApi={createCustomChart}
+            chartKind="custom"
+            {...rest}
+          >
+            {children}
+          </ChartComponent>
+        </>
       )}
     </ChartContainer>
   );

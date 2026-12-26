@@ -16,7 +16,7 @@ import {
   optionsChartData,
   optionsChartOptions,
   optionsSeriesOptions,
-  quarterScaleBehavior,
+  QuarterScaleBehavior,
   yieldCurveAreaData,
   yieldCurveAreaOptions,
   yieldCurveChartOptions,
@@ -48,6 +48,27 @@ const activeButtonStyles = {
   background: "#57C3FF",
   color: "#080F25",
 } as const;
+
+const CustomChartExample = () => {
+  const [quarterScaleBehavior] = useState(() => new QuarterScaleBehavior());
+
+  return (
+    <CustomChart<Time, QuarterScaleBehavior>
+      horzScaleBehavior={quarterScaleBehavior}
+      options={{
+        ...customChartOptions,
+        width: 640,
+        height: 360,
+      }}
+      containerProps={chartContainerProps}
+    >
+      <LineSeries data={customChartData} options={customSeriesOptions} reactive={false} />
+      <TimeScale>
+        <TimeScaleFitContentTrigger deps={[]} />
+      </TimeScale>
+    </CustomChart>
+  );
+};
 
 const chartTypeComponentMap: Record<ChartTypeTab, () => ReactElement> = {
   Options: () => (
@@ -93,22 +114,7 @@ const chartTypeComponentMap: Record<ChartTypeTab, () => ReactElement> = {
       </TimeScale>
     </YieldCurveChart>
   ),
-  Custom: () => (
-    <CustomChart<Time, typeof quarterScaleBehavior>
-      horzScaleBehavior={quarterScaleBehavior}
-      options={{
-        ...customChartOptions,
-        width: 640,
-        height: 360,
-      }}
-      containerProps={chartContainerProps}
-    >
-      <LineSeries data={customChartData} options={customSeriesOptions} reactive={false} />
-      <TimeScale>
-        <TimeScaleFitContentTrigger deps={[]} />
-      </TimeScale>
-    </CustomChart>
-  ),
+  Custom: CustomChartExample,
 };
 
 const App = () => {
