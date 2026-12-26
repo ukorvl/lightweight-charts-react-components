@@ -225,9 +225,8 @@ TypeScript error (or a runtime error for JavaScript consumers). The
 includes a complete renderer implementation. This component accepts that plugin
 and data matching its expected `customValues` shape. `plugin` is read only when the
 series is created, so keep one stable instance per component (for example
-`useState(() => new MyPlugin())` or `useMemo`) and do not pass a new object on every render
-(development builds warn when it changes). This is the opposite of `SeriesPrimitive.plugin`
-and `PanePrimitive.plugin`, where a new object recreates the primitive:
+`useState(() => new MyPlugin())` or `useMemo`) and do not pass a new object on every render.
+This is the opposite of `SeriesPrimitive.plugin` and `PanePrimitive.plugin`, where a new object recreates the primitive:
 
 ```tsx
 import type { CustomData, ICustomSeriesPaneView } from "lightweight-charts";

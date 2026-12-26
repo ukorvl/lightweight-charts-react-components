@@ -1,6 +1,5 @@
 import { forwardRef } from "react";
 import React from "react";
-import { useWarnOnConstructorOnlyChange } from "@/_shared/useWarnOnConstructorOnlyChange";
 import { SeriesTemplate } from "./SeriesTemplate";
 import type { SeriesApiRef, SeriesForwardRefComponent, SeriesProps } from "./types";
 import type { Time } from "lightweight-charts";
@@ -10,8 +9,6 @@ const CustomSeriesRenderFunction = <HorzScaleItem = Time,>(
   { children, ...rest }: SeriesProps<"Custom", HorzScaleItem>,
   ref: ForwardedRef<SeriesApiRef<"Custom", HorzScaleItem>>
 ): JSX.Element => {
-  useWarnOnConstructorOnlyChange("CustomSeries", "plugin", rest.plugin);
-
   return (
     <SeriesTemplate type="Custom" ref={ref} {...rest}>
       {children}

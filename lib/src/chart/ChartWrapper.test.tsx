@@ -9,7 +9,7 @@ import {
   type IYieldCurveChartApi,
   type Time,
 } from "lightweight-charts";
-import { createRef, useLayoutEffect, useState } from "react";
+import { createRef } from "react";
 import React from "react";
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { ChartWrapper } from "./ChartWrapper";
@@ -632,90 +632,5 @@ describe("ChartWrapper", () => {
 
     expect(container.firstChild).toHaveAttribute("aria-hidden", "false");
     expect(container.firstChild).toHaveAttribute("aria-label", "Custom chart");
-  });
-
-  it("warns in development when CustomChart horzScaleBehavior changes after creation", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { rerender } = render(<CustomChart horzScaleBehavior={{} as never} />);
-
-    rerender(<CustomChart horzScaleBehavior={{} as never} />);
-
-    expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(warnSpy.mock.calls[0][0]).toContain(
-      "`horzScaleBehavior` prop of <CustomChart>"
-    );
-    expect(createChartEx).toHaveBeenCalledTimes(1);
-    warnSpy.mockRestore();
-  });
-
-  it("does not warn when horzScaleBehavior changes together with containerProps.key", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { rerender } = render(
-      <CustomChart horzScaleBehavior={{} as never} containerProps={{ key: "a" }} />
-    );
-
-    rerender(
-      <CustomChart horzScaleBehavior={{} as never} containerProps={{ key: "b" }} />
-    );
-
-    expect(warnSpy).not.toHaveBeenCalled();
-    expect(createChartEx).toHaveBeenCalledTimes(2);
-
-    rerender(
-      <CustomChart horzScaleBehavior={{} as never} containerProps={{ key: "b" }} />
-    );
-
-    expect(warnSpy).toHaveBeenCalledTimes(1);
-    warnSpy.mockRestore();
-  });
-
-  it('warns when horzScaleBehavior changes and containerProps.key changes from 1 to "1"', () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { rerender } = render(
-      <CustomChart horzScaleBehavior={{} as never} containerProps={{ key: 1 }} />
-    );
-
-    // React treats 1 and "1" as the same key, so the chart is kept and the new behavior is ignored.
-    rerender(
-      <CustomChart horzScaleBehavior={{} as never} containerProps={{ key: "1" }} />
-    );
-
-    expect(createChartEx).toHaveBeenCalledTimes(1);
-    expect(warnSpy).toHaveBeenCalledTimes(1);
-    warnSpy.mockRestore();
-  });
-
-  it("does not warn when a parent changes horzScaleBehavior in a layout effect on mount", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const firstBehavior = {} as never;
-    const secondBehavior = {} as never;
-
-    const Parent = () => {
-      const [behavior, setBehavior] = useState(firstBehavior);
-
-      useLayoutEffect(() => {
-        setBehavior(secondBehavior);
-      }, []);
-
-      return <CustomChart horzScaleBehavior={behavior} />;
-    };
-
-    render(<Parent />);
-
-    expect(createChartEx).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(createChartEx).mock.calls[0][1]).toBe(secondBehavior);
-    expect(warnSpy).not.toHaveBeenCalled();
-    warnSpy.mockRestore();
-  });
-
-  it("does not warn when CustomChart horzScaleBehavior is stable", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const behavior = {} as never;
-    const { rerender } = render(<CustomChart horzScaleBehavior={behavior} />);
-
-    rerender(<CustomChart horzScaleBehavior={behavior} />);
-
-    expect(warnSpy).not.toHaveBeenCalled();
-    warnSpy.mockRestore();
   });
 });

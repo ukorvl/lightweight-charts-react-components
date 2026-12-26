@@ -63,29 +63,4 @@ describe("CustomSeries", () => {
       expect.objectContaining({ data: [], type: "Custom", plugin })
     );
   });
-
-  it("warns in development when the plugin changes after creation", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { rerender } = render(
-      <CustomSeries data={[]} plugin={{} as ICustomSeriesPaneView} />
-    );
-
-    rerender(<CustomSeries data={[]} plugin={{} as ICustomSeriesPaneView} />);
-    rerender(<CustomSeries data={[]} plugin={{} as ICustomSeriesPaneView} />);
-
-    expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(warnSpy.mock.calls[0][0]).toContain("`plugin` prop of <CustomSeries>");
-    warnSpy.mockRestore();
-  });
-
-  it("does not warn when the plugin is stable", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const plugin = {} as ICustomSeriesPaneView;
-    const { rerender } = render(<CustomSeries data={[]} plugin={plugin} />);
-
-    rerender(<CustomSeries data={[]} plugin={plugin} />);
-
-    expect(warnSpy).not.toHaveBeenCalled();
-    warnSpy.mockRestore();
-  });
 });
