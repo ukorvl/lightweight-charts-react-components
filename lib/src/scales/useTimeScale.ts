@@ -44,7 +44,8 @@ export const useTimeScale = <HorzScaleItem = Time>({
 
       this._timeScale.applyOptions(optionsRef.current);
 
-      if (visibleRangeRef.current) {
+      // setVisibleRange() throws while no series has data, so there is no range to set yet.
+      if (visibleRangeRef.current && this._timeScale.getVisibleLogicalRange()) {
         this._timeScale.setVisibleRange(visibleRangeRef.current);
       }
 

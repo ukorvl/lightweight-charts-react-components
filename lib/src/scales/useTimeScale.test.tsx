@@ -11,6 +11,7 @@ vi.mock("@/pane/usePaneContext");
 const mockApplyOptions = vi.fn();
 const mockSetVisibleRange = vi.fn();
 const mockSetVisibleLogicalRange = vi.fn();
+const mockGetVisibleLogicalRange = vi.fn().mockReturnValue({ from: 0, to: 10 });
 const mockSubscribeVisibleTimeRangeChange = vi.fn();
 const mockSubscribeVisibleLogicalRangeChange = vi.fn();
 const mockSubscribeSizeChange = vi.fn();
@@ -21,6 +22,7 @@ const mockTimeScale = {
   applyOptions: mockApplyOptions,
   setVisibleRange: mockSetVisibleRange,
   setVisibleLogicalRange: mockSetVisibleLogicalRange,
+  getVisibleLogicalRange: mockGetVisibleLogicalRange,
   subscribeVisibleTimeRangeChange: mockSubscribeVisibleTimeRangeChange,
   unsubscribeVisibleTimeRangeChange: mockUnsubscribeVisibleTimeRangeChange,
   subscribeVisibleLogicalRangeChange: mockSubscribeVisibleLogicalRangeChange,
