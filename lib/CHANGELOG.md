@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - create price lines, series and time scales with the latest props when they change before the parent series or pane is ready
 - avoid re-applying chart, series, time scale and price scale options on unrelated renders when `options` is omitted, and document memoizing options
+- apply `TimeScale.visibleRange` and `TimeScale.visibleLogicalRange` once the chart has data and a non-zero width, for example when a hidden tab is opened, instead of showing a wrong range or throwing
 
 ## [2.9.1] - 2026-12-26
 ### Changed

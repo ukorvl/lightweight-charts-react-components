@@ -5,6 +5,7 @@ import { useSafeContext } from "@/_shared/useSafeContext";
 import { ChartContext } from "@/chart/ChartContext";
 import type { IChartContext } from "@/chart/types";
 import { usePaneContext } from "@/pane/usePaneContext";
+import { applyRangeWhenAvailable } from "./applyRangeWhenAvailable";
 import type { TimeScaleApiRef, TimeScaleProps } from "./types";
 import type { IChartApiBase, Time } from "lightweight-charts";
 
@@ -22,8 +23,6 @@ export const useTimeScale = <HorzScaleItem = Time>({
   const { isPaneReady, isInsidePane } = usePaneContext<HorzScaleItem>();
   const [isReady, setIsReady] = useState(false);
   const optionsRef = useLatestRef(options);
-  const visibleRangeRef = useLatestRef(visibleRange);
-  const visibleLogicalRangeRef = useLatestRef(visibleLogicalRange);
 
   const timeScaleApiRef = useRef<TimeScaleApiRef<HorzScaleItem>>({
     _timeScale: null,
@@ -44,15 +43,6 @@ export const useTimeScale = <HorzScaleItem = Time>({
       this._timeScale = chartApi.timeScale();
 
       this._timeScale.applyOptions(optionsRef.current);
-
-      // setVisibleRange() throws while no series has data, so there is no range to set yet.
-      if (visibleRangeRef.current && this._timeScale.getVisibleLogicalRange()) {
-        this._timeScale.setVisibleRange(visibleRangeRef.current);
-      }
-
-      if (visibleLogicalRangeRef.current) {
-        this._timeScale.setVisibleLogicalRange(visibleLogicalRangeRef.current);
-      }
 
       setIsReady(true);
 
@@ -137,20 +127,24 @@ export const useTimeScale = <HorzScaleItem = Time>({
   }, [chart, isReady, onVisibleTimeRangeChange]);
 
   useLayoutEffect(() => {
-    if (!chart) return;
+    const timeScaleApi = timeScaleApiRef.current.api();
 
-    if (visibleRange) {
-      timeScaleApiRef.current?.api()?.setVisibleRange(visibleRange);
-    }
-  }, [visibleRange]);
+    if (!isReady || !timeScaleApi || !visibleRange) return;
+
+    return applyRangeWhenAvailable(timeScaleApi, () =>
+      timeScaleApi.setVisibleRange(visibleRange)
+    );
+  }, [isReady, visibleRange]);
 
   useLayoutEffect(() => {
-    if (!chart) return;
+    const timeScaleApi = timeScaleApiRef.current.api();
 
-    if (visibleLogicalRange) {
-      timeScaleApiRef.current?.api()?.setVisibleLogicalRange(visibleLogicalRange);
-    }
-  }, [visibleLogicalRange]);
+    if (!isReady || !timeScaleApi || !visibleLogicalRange) return;
+
+    return applyRangeWhenAvailable(timeScaleApi, () =>
+      timeScaleApi.setVisibleLogicalRange(visibleLogicalRange)
+    );
+  }, [isReady, visibleLogicalRange]);
 
   return { timeScaleApiRef, isReady };
 };

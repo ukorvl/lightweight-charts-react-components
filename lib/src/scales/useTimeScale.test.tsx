@@ -116,18 +116,14 @@ describe("useTimeScale", () => {
     );
 
     expect(mockApplyOptions).toHaveBeenCalledWith({ rightOffset: 1 });
-    expect(mockSetVisibleRange).toHaveBeenCalledWith({
+    expect(mockSetVisibleRange).toHaveBeenCalledExactlyOnceWith({
       from: "2025-05-19",
       to: "2025-05-20",
     });
-    expect(mockSetVisibleRange).toHaveBeenLastCalledWith({
-      from: "2025-05-19",
-      to: "2025-05-20",
+    expect(mockSetVisibleLogicalRange).toHaveBeenCalledExactlyOnceWith({
+      from: 1,
+      to: 2,
     });
-    expect(mockSetVisibleRange.mock.calls.length).toBeGreaterThan(1);
-    expect(mockSetVisibleLogicalRange).toHaveBeenCalledWith({ from: 1, to: 2 });
-    expect(mockSetVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 1, to: 2 });
-    expect(mockSetVisibleLogicalRange.mock.calls.length).toBeGreaterThan(1);
     expect(mockSubscribeVisibleTimeRangeChange).toHaveBeenCalledWith(
       onVisibleTimeRangeChange
     );
