@@ -84,10 +84,16 @@ export type TimeScaleProps<HorzScaleItem = Time> = {
   onSizeChange?: SizeChangeEventHandler;
   /**
    * The visible time range for the time scale.
+   *
+   * While the chart has no data or is hidden, the latest range is kept and applied once
+   * the chart has data and a non-zero width.
    */
   visibleRange?: IRange<HorzScaleItem>;
   /**
    * The visible logical range for the time scale.
+   *
+   * While the chart has no data or is hidden, the latest range is kept and applied once
+   * the chart has data and a non-zero width.
    */
   visibleLogicalRange?: IRange<number>;
   /**
