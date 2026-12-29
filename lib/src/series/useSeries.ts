@@ -11,6 +11,7 @@ import {
   type Time,
 } from "lightweight-charts";
 import { useLayoutEffect, useRef, useState } from "react";
+import { emptyOptions } from "@/_shared/emptyOptions";
 import { BaseInternalError } from "@/_shared/InternalError";
 import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
@@ -29,7 +30,7 @@ type SeriesDataPoint<
 export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
   type,
   data,
-  options = {},
+  options = emptyOptions,
   reactive = true,
   seriesOrder,
   alwaysReplaceData = false,

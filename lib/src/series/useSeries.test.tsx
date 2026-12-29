@@ -273,6 +273,35 @@ describe("useSeries", () => {
     expect(mockApplyOptions).toHaveBeenCalledWith({ color: "blue" });
   });
 
+  it("does not reapply omitted options on unrelated rerenders", () => {
+    vi.mocked(useSafeContext).mockReturnValue({
+      chartApiRef: mockChart,
+      isReady: true,
+    });
+
+    const { rerender } = renderHook(() => useSeries({ type: "Line", data: [] }));
+
+    mockApplyOptions.mockClear();
+    rerender();
+
+    expect(mockApplyOptions).not.toHaveBeenCalled();
+  });
+
+  it("does not reapply memoized options on unrelated rerenders", () => {
+    vi.mocked(useSafeContext).mockReturnValue({
+      chartApiRef: mockChart,
+      isReady: true,
+    });
+    const options = { color: "red" };
+
+    const { rerender } = renderHook(() => useSeries({ type: "Line", data: [], options }));
+
+    mockApplyOptions.mockClear();
+    rerender();
+
+    expect(mockApplyOptions).not.toHaveBeenCalled();
+  });
+
   it("should not create series if inside pane and pane is not ready", () => {
     vi.mocked(useSafeContext).mockReturnValue({
       chartApiRef: mockChart,
