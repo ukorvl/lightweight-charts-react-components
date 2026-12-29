@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- create price lines, series and time scales with the latest props when they change before the parent series or pane is ready
 
 ## [2.9.1] - 2026-12-26
 ### Changed

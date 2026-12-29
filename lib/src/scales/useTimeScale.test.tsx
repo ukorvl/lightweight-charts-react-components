@@ -11,6 +11,7 @@ vi.mock("@/pane/usePaneContext");
 const mockApplyOptions = vi.fn();
 const mockSetVisibleRange = vi.fn();
 const mockSetVisibleLogicalRange = vi.fn();
+const mockGetVisibleLogicalRange = vi.fn().mockReturnValue({ from: 0, to: 10 });
 const mockSubscribeVisibleTimeRangeChange = vi.fn();
 const mockSubscribeVisibleLogicalRangeChange = vi.fn();
 const mockSubscribeSizeChange = vi.fn();
@@ -21,6 +22,7 @@ const mockTimeScale = {
   applyOptions: mockApplyOptions,
   setVisibleRange: mockSetVisibleRange,
   setVisibleLogicalRange: mockSetVisibleLogicalRange,
+  getVisibleLogicalRange: mockGetVisibleLogicalRange,
   subscribeVisibleTimeRangeChange: mockSubscribeVisibleTimeRangeChange,
   unsubscribeVisibleTimeRangeChange: mockUnsubscribeVisibleTimeRangeChange,
   subscribeVisibleLogicalRangeChange: mockSubscribeVisibleLogicalRangeChange,
@@ -520,6 +522,41 @@ describe("useTimeScale", () => {
 
     expect(result.current.timeScaleApiRef.current.api()).toBeDefined();
     expect(mockTimeScaleFactory).toHaveBeenCalledTimes(1);
+  });
+
+  it("initializes with the latest ranges when the pane becomes ready", () => {
+    vi.mocked(useSafeContext).mockReturnValue({ isReady: true, chartApiRef: mockChart });
+    vi.mocked(usePaneContext).mockReturnValue({
+      isInsidePane: true,
+      isPaneReady: false,
+      paneApiRef: undefined,
+    });
+
+    const { rerender } = renderHook(props => useTimeScale(props), {
+      initialProps: {
+        visibleRange: { from: "2025-05-19", to: "2025-05-20" },
+        visibleLogicalRange: { from: 1, to: 2 },
+      },
+    });
+
+    const latestRanges = {
+      visibleRange: { from: "2025-05-21", to: "2025-05-22" },
+      visibleLogicalRange: { from: 3, to: 4 },
+    };
+    rerender(latestRanges);
+    vi.mocked(usePaneContext).mockReturnValue({
+      isInsidePane: true,
+      isPaneReady: true,
+      paneApiRef: undefined,
+    });
+    rerender(latestRanges);
+
+    expect(mockSetVisibleRange).toHaveBeenCalledExactlyOnceWith(
+      latestRanges.visibleRange
+    );
+    expect(mockSetVisibleLogicalRange).toHaveBeenCalledExactlyOnceWith(
+      latestRanges.visibleLogicalRange
+    );
   });
 
   it("clears the time scale on unmount", () => {

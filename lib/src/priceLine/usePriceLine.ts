@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef } from "react";
+import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
 import { SeriesContext } from "@/series/SeriesContext";
 import type { PriceLineApiRef, PriceLineProps } from "./types";
 
 export const usePriceLine = ({ options, price }: PriceLineProps) => {
   const { isReady: seriesIsReady, seriesApiRef: series } = useSafeContext(SeriesContext);
+  const priceRef = useLatestRef(price);
+  const optionsRef = useLatestRef(options);
 
   const priceLineApiRef = useRef<PriceLineApiRef>({
     _priceLine: null,
@@ -20,8 +23,8 @@ export const usePriceLine = ({ options, price }: PriceLineProps) => {
         }
 
         this._priceLine = seriesApi.createPriceLine({
-          price,
-          ...options,
+          price: priceRef.current,
+          ...optionsRef.current,
         });
       }
 
