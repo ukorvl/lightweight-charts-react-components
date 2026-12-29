@@ -9,9 +9,6 @@ import { TimeScale } from "./TimeScale";
 import type { TimeScaleProps } from "./types";
 import type { IChartApi, Time, UTCTimestamp } from "lightweight-charts";
 
-// Renders a real lightweight-charts instance. jsdom has no layout, so a chart without an explicit
-// size has zero width, like a chart inside a `display: none` container.
-
 const visibleChartOptions = { width: 600, height: 300 };
 
 const data = Array.from({ length: 100 }, (_, index) => ({
