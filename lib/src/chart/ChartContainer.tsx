@@ -58,7 +58,7 @@ const ContainerDiv = ({
   useAttachedRef(legacyRef === containerRef ? undefined : legacyRef, nodeRef);
 
   return (
-    <div aria-hidden={true} {...divProps} ref={attachContainer}>
+    <div {...divProps} ref={attachContainer}>
       {container && children(container)}
     </div>
   );

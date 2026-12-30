@@ -121,6 +121,8 @@ test.describe("Sandbox samples", () => {
           timeout: canvasVisibilityTimeoutMs,
         });
         await delay(renderSettleTimeMs);
+        // The default attribution link must stay visible to assistive technology.
+        await expect(page.locator('[aria-hidden="true"] a')).toHaveCount(0);
         expect(errors, `${sampleName} emitted console or page errors`).toEqual([]);
       } finally {
         await stopProcess(serverProcess);

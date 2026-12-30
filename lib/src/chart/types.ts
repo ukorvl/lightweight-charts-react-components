@@ -23,6 +23,7 @@ export type ChartKind = "time" | "options" | "yield-curve" | "custom";
 export type ChartApiInstance<HorzScaleItem = Time> = Pick<
   IChartApiBase<HorzScaleItem>,
   | "applyOptions"
+  | "chartElement"
   | "remove"
   | "subscribeClick"
   | "unsubscribeClick"
@@ -46,9 +47,11 @@ export type GenericChartProps<
   /**
    * The props for the container element on which the chart will be rendered.
    * Use `containerRef` to access the wrapper div element.
-   * The wrapper sets `aria-hidden` to `true` by default because Lightweight Charts
-   * renders layout tables internally; override it explicitly if you provide your own
-   * accessible labelling strategy.
+   * The native layout table is presentational so the attribution link stays accessible.
+   * To give the chart a text alternative, use `role="group"` with an accessible name
+   * and point `aria-describedby` at a text summary of the data. For example,
+   * `containerProps={{ role: "group", "aria-label": "Daily readings", "aria-describedby": "summary" }}`.
+   * Avoid `aria-hidden` when the chart contains a focusable link.
    */
   containerProps?: Omit<JSX.IntrinsicElements["div"], "ref">;
   /**

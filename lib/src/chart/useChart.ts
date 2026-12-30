@@ -44,6 +44,8 @@ export const useChart = <
           ...defaultChartOptions,
           ...options,
         } as DeepPartial<TOptions>);
+        // The native table only lays out canvases, so do not announce it as data.
+        chart.chartElement().querySelector("table")?.setAttribute("role", "presentation");
         this._chart = chart;
       }
 

@@ -30,29 +30,18 @@ type TooltipProps = {
   y: number | null;
   show: boolean;
   children: ReactNode;
-  ariaLabel: string;
   width: number;
   height: number;
   sx?: SxProps;
 };
 
-const Tooltip: FC<TooltipProps> = ({
-  show,
-  x,
-  y,
-  children,
-  ariaLabel,
-  width,
-  height,
-  sx,
-}) => {
+const Tooltip: FC<TooltipProps> = ({ show, x, y, children, width, height, sx }) => {
   return (
-    <Grow in={show} timeout={{ enter: 400 }}>
+    <Grow in={show} timeout={{ enter: 400, exit: 0 }}>
       <Box
         role="tooltip"
         aria-live="polite"
         aria-atomic="true"
-        aria-label={ariaLabel}
         sx={{
           width: `${width}px`,
           height: `${height}px`,
@@ -126,7 +115,6 @@ const BasicTooltipChart = () => {
         show={show}
         x={position.x}
         y={position.y}
-        ariaLabel={`Tooltip with chart data for time ${time} is ${price}`}
         width={tooltipWidth}
         height={tooltipHeight}
         sx={{
@@ -134,12 +122,10 @@ const BasicTooltipChart = () => {
           backgroundColor: colors.violet,
         }}
       >
-        <Typography fontSize={18} fontWeight="bold" aria-hidden>
+        <Typography fontSize={18} fontWeight="bold">
           {price}
         </Typography>
-        <Typography variant="caption" aria-hidden>
-          {time}
-        </Typography>
+        <Typography variant="caption">{time}</Typography>
       </Tooltip>
       <TimeScale>
         <TimeScaleFitContentTrigger deps={[]} />
@@ -205,7 +191,6 @@ const MultipleSeriesTooltipChart = () => {
         show={show}
         x={position.x}
         y={position.y}
-        ariaLabel={`Tooltip with chart data for time ${time} is ${data}`}
         width={tooltipWidth}
         height={tooltipHeight}
         sx={{
@@ -217,18 +202,12 @@ const MultipleSeriesTooltipChart = () => {
         {multipleSeriesData.map(({ color }, index) => (
           <Stack key={index} direction="row" gap="1ch" alignItems="center">
             <Circle sx={{ color, fontSize: "12px" }} />
-            <Typography variant="body1" fontWeight="bold" aria-hidden>
+            <Typography variant="body1" fontWeight="bold">
               {`Asset ${String.fromCharCode(65 + index)}: ${data?.get(index) ?? "-"}`}
             </Typography>
           </Stack>
         ))}
-        <Typography
-          width="100%"
-          textAlign="center"
-          variant="caption"
-          aria-hidden
-          marginTop={1}
-        >
+        <Typography width="100%" textAlign="center" variant="caption" marginTop={1}>
           {time}
         </Typography>
       </Tooltip>
