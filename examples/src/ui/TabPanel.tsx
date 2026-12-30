@@ -9,7 +9,8 @@ type TabPanelProps = {
   sx?: SxProps<Theme>;
 };
 
-const normalizeTabValue = (value: string) => value.trim().toLowerCase();
+const normalizeTabValue = (value: string) =>
+  value.trim().toLowerCase().replace(/\s+/g, "-");
 
 const getTabA11yProps = (sampleId: string, tabValue: string) => {
   const normalizedTabValue = normalizeTabValue(tabValue);
