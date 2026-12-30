@@ -355,29 +355,17 @@ describe("ChartWrapper", () => {
       </ChartWrapper>
     );
 
-    expect(getByRole("main", { hidden: true })).toBeInTheDocument();
+    expect(getByRole("main")).toBeInTheDocument();
   });
 
-  it("hides chart containers from the accessibility tree by default", () => {
+  it("forwards chart container accessibility props", () => {
     const { container } = render(
-      <ChartWrapper>
+      <ChartWrapper containerProps={{ "aria-hidden": true, "aria-label": "Price chart" }}>
         <div>Child</div>
       </ChartWrapper>
     );
 
     expect(container.firstChild).toHaveAttribute("aria-hidden", "true");
-  });
-
-  it("allows overriding default chart container accessibility props", () => {
-    const { container } = render(
-      <ChartWrapper
-        containerProps={{ "aria-hidden": false, "aria-label": "Price chart" }}
-      >
-        <div>Child</div>
-      </ChartWrapper>
-    );
-
-    expect(container.firstChild).toHaveAttribute("aria-hidden", "false");
     expect(container.firstChild).toHaveAttribute("aria-label", "Price chart");
   });
 
@@ -438,16 +426,6 @@ describe("ChartWrapper", () => {
 
     expect(firstContainerRef).toHaveBeenLastCalledWith(null);
     expect(secondContainerRef).toHaveBeenCalledWith(node);
-  });
-
-  it("hides OptionsChart containers from the accessibility tree by default", () => {
-    const { container } = render(
-      <OptionsChart>
-        <div>Child</div>
-      </OptionsChart>
-    );
-
-    expect(container.firstChild).toHaveAttribute("aria-hidden", "true");
   });
 
   it("allows overriding OptionsChart container accessibility props", () => {
@@ -520,16 +498,6 @@ describe("ChartWrapper", () => {
 
     expect(firstContainerRef).toHaveBeenLastCalledWith(null);
     expect(secondContainerRef).toHaveBeenCalledWith(node);
-  });
-
-  it("hides YieldCurveChart containers from the accessibility tree by default", () => {
-    const { container } = render(
-      <YieldCurveChart>
-        <div>Child</div>
-      </YieldCurveChart>
-    );
-
-    expect(container.firstChild).toHaveAttribute("aria-hidden", "true");
   });
 
   it("allows overriding YieldCurveChart container accessibility props", () => {
@@ -608,16 +576,6 @@ describe("ChartWrapper", () => {
 
     expect(firstContainerRef).toHaveBeenLastCalledWith(null);
     expect(secondContainerRef).toHaveBeenCalledWith(node);
-  });
-
-  it("hides CustomChart containers from the accessibility tree by default", () => {
-    const { container } = render(
-      <CustomChart horzScaleBehavior={{} as never}>
-        <div>Child</div>
-      </CustomChart>
-    );
-
-    expect(container.firstChild).toHaveAttribute("aria-hidden", "true");
   });
 
   it("allows overriding CustomChart container accessibility props", () => {

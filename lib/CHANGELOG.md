@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- expose the TradingView attribution link to assistive technology while keeping the chart layout table presentational
 - apply `TimeScale.visibleRange` and `TimeScale.visibleLogicalRange` once the chart has data and a non-zero width, for example when a hidden tab is opened, instead of showing a wrong range or throwing
 
 ## [2.9.2] - 2026-12-29

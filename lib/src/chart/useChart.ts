@@ -44,6 +44,12 @@ export const useChart = <
           ...defaultChartOptions,
           ...options,
         } as DeepPartial<TOptions>);
+        // The native table lays out canvases and the focusable attribution link.
+        // Keep the link accessible and leave tables rendered by children alone.
+        chart
+          .chartElement?.()
+          .querySelector(":scope > table")
+          ?.setAttribute("role", "presentation");
         this._chart = chart;
       }
 

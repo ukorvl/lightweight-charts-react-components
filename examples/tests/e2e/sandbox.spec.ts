@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { ChildProcess } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -86,6 +86,17 @@ const stopProcess = async (serverProcess: ChildProcess) => {
   }
 };
 
+// BasicSeries keeps the default attribution link as its only tab stop.
+const checkAttribution = async (sampleName: string, page: Page) => {
+  if (sampleName !== "BasicSeries") return;
+
+  const link = page.getByRole("link", { name: "Charting by TradingView" });
+  await expect(link).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  await expect(page.locator("table")).toHaveAttribute("role", "presentation");
+};
+
 test.describe("Sandbox samples", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -120,6 +131,7 @@ test.describe("Sandbox samples", () => {
         await expect(page.locator("canvas").first()).toBeVisible({
           timeout: canvasVisibilityTimeoutMs,
         });
+        await checkAttribution(sampleName, page);
         await delay(renderSettleTimeMs);
         expect(errors, `${sampleName} emitted console or page errors`).toEqual([]);
       } finally {
