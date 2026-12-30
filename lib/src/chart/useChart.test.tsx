@@ -21,6 +21,7 @@ const mockUnsubscribeDblClick = vi.fn();
 
 const mockContainer = document.createElement("div");
 const mockChart: IChartApi = {
+  chartElement: () => document.createElement("div"),
   remove: mockRemoveChart,
   applyOptions: mockApplyOptions,
   subscribeClick: mockSubscribeClick,

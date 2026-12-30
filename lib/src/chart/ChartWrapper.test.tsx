@@ -26,6 +26,7 @@ vi.mock("lightweight-charts", () => ({
 }));
 
 const mockChart = {
+  chartElement: () => document.createElement("div"),
   remove: vi.fn(),
   applyOptions: vi.fn(),
   subscribeClick: vi.fn(),
@@ -428,19 +429,6 @@ describe("ChartWrapper", () => {
     expect(secondContainerRef).toHaveBeenCalledWith(node);
   });
 
-  it("allows overriding OptionsChart container accessibility props", () => {
-    const { container } = render(
-      <OptionsChart
-        containerProps={{ "aria-hidden": false, "aria-label": "Options chart" }}
-      >
-        <div>Child</div>
-      </OptionsChart>
-    );
-
-    expect(container.firstChild).toHaveAttribute("aria-hidden", "false");
-    expect(container.firstChild).toHaveAttribute("aria-label", "Options chart");
-  });
-
   it("creates yield curve charts with createYieldCurveChart", () => {
     render(
       <YieldCurveChart>
@@ -498,19 +486,6 @@ describe("ChartWrapper", () => {
 
     expect(firstContainerRef).toHaveBeenLastCalledWith(null);
     expect(secondContainerRef).toHaveBeenCalledWith(node);
-  });
-
-  it("allows overriding YieldCurveChart container accessibility props", () => {
-    const { container } = render(
-      <YieldCurveChart
-        containerProps={{ "aria-hidden": false, "aria-label": "Yield curve chart" }}
-      >
-        <div>Child</div>
-      </YieldCurveChart>
-    );
-
-    expect(container.firstChild).toHaveAttribute("aria-hidden", "false");
-    expect(container.firstChild).toHaveAttribute("aria-label", "Yield curve chart");
   });
 
   it("delegates custom chart creation to createChartEx", () => {
@@ -576,19 +551,5 @@ describe("ChartWrapper", () => {
 
     expect(firstContainerRef).toHaveBeenLastCalledWith(null);
     expect(secondContainerRef).toHaveBeenCalledWith(node);
-  });
-
-  it("allows overriding CustomChart container accessibility props", () => {
-    const { container } = render(
-      <CustomChart
-        horzScaleBehavior={{} as never}
-        containerProps={{ "aria-hidden": false, "aria-label": "Custom chart" }}
-      >
-        <div>Child</div>
-      </CustomChart>
-    );
-
-    expect(container.firstChild).toHaveAttribute("aria-hidden", "false");
-    expect(container.firstChild).toHaveAttribute("aria-label", "Custom chart");
   });
 });

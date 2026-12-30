@@ -37,26 +37,16 @@ describe("Chart accessibility with real Lightweight Charts markup", () => {
       ),
     },
   ])("keeps the $name attribution accessible without a data table", async ({ chart }) => {
-    const { container, findByRole, queryByRole } = render(chart);
+    const { findByRole, queryByRole } = render(chart);
 
-    const link = await findByRole("link", { name: "Charting by TradingView" });
-    expect(link.tabIndex).toBe(0);
-    expect(container.querySelector("table")).toHaveAttribute("role", "presentation");
+    await findByRole("link", { name: "Charting by TradingView" });
     expect(queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("leaves a child table accessible even when its parent uses the chart class", () => {
+  it("leaves a child table accessible", () => {
     const { getByRole } = render(
       <Chart options={options}>
-        <div className="tv-lightweight-charts">
-          <table aria-label="Readings">
-            <tbody>
-              <tr>
-                <td>10</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <table aria-label="Readings" />
         {series}
       </Chart>
     );

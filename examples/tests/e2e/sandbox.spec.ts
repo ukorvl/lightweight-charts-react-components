@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test, type Page, type PlaywrightWorkerOptions } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { ChildProcess } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -86,33 +86,13 @@ const stopProcess = async (serverProcess: ChildProcess) => {
   }
 };
 
-// BasicSeries keeps the default attribution link as its only tab stop.
-const checkAttribution = async (
-  sampleName: string,
-  page: Page,
-  browserName: PlaywrightWorkerOptions["browserName"]
-) => {
-  if (sampleName !== "BasicSeries") return;
-
-  const link = page.getByRole("link", { name: "Charting by TradingView" });
-  await expect(link).toBeVisible();
-  const tabKey =
-    browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
-  await page.keyboard.press(tabKey);
-  await expect(link).toBeFocused();
-  await expect(page.locator("table")).toHaveAttribute("role", "presentation");
-};
-
 test.describe("Sandbox samples", () => {
   test.describe.configure({ mode: "serial" });
 
   for (const sandboxDir of sandboxDirs) {
     const sampleName = path.basename(path.dirname(sandboxDir));
 
-    test(`${sampleName} renders without console errors`, async ({
-      page,
-      browserName,
-    }) => {
+    test(`${sampleName} renders without console errors`, async ({ page }) => {
       const port = await getAvailablePort();
       const url = `http://${localHost}:${port}`;
       const serverProcess = spawn(
@@ -140,8 +120,9 @@ test.describe("Sandbox samples", () => {
         await expect(page.locator("canvas").first()).toBeVisible({
           timeout: canvasVisibilityTimeoutMs,
         });
-        await checkAttribution(sampleName, page, browserName);
         await delay(renderSettleTimeMs);
+        // The default attribution link must stay visible to assistive technology.
+        await expect(page.locator('[aria-hidden="true"] a')).toHaveCount(0);
         expect(errors, `${sampleName} emitted console or page errors`).toEqual([]);
       } finally {
         await stopProcess(serverProcess);

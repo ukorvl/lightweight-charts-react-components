@@ -23,6 +23,7 @@ export type ChartKind = "time" | "options" | "yield-curve" | "custom";
 export type ChartApiInstance<HorzScaleItem = Time> = Pick<
   IChartApiBase<HorzScaleItem>,
   | "applyOptions"
+  | "chartElement"
   | "remove"
   | "subscribeClick"
   | "unsubscribeClick"
@@ -121,10 +122,7 @@ export type CreateChartApi<
   HorzScaleItem = Time,
   TChartApi extends ChartApiInstance<HorzScaleItem> = ChartApiInstance<HorzScaleItem>,
   TOptions extends ChartOptionsImpl<HorzScaleItem> = ChartOptionsImpl<HorzScaleItem>,
-> = (
-  container: HTMLElement,
-  options?: DeepPartial<TOptions>
-) => TChartApi & Partial<Pick<IChartApiBase<HorzScaleItem>, "chartElement">>;
+> = (container: HTMLElement, options?: DeepPartial<TOptions>) => TChartApi;
 
 /**
  * Shared default chart options supported by all chart constructors.
