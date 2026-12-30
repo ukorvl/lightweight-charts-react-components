@@ -45,6 +45,29 @@ test.describe("Main page", () => {
     for (let i = 0; i < canvasesCount; i++) await expect(canvases.nth(i)).toBeVisible();
   });
 
+  test("multiple series tooltip names the date and values", async ({ page }) => {
+    const sample = page
+      .getByLabel("Examples of library usage")
+      .locator(">div")
+      .filter({ has: page.getByRole("tablist", { name: "tooltips tabs" }) });
+    const tab = sample.getByRole("tab", { name: "Multiple series" });
+    await tab.click();
+
+    // Stay clear of the tooltip itself on narrow screens.
+    await sample.getByRole("tabpanel").hover({ position: { x: 40, y: 40 } });
+    const tooltip = sample.getByRole("tooltip");
+    const rows = tooltip.getByText(/^Asset [A-D]:/);
+    await expect(rows).toHaveCount(4);
+    const time = await tooltip.getByText(/^\d{4}-\d{2}-\d{2}$/).innerText();
+    const values = (await rows.allTextContents()).join(", ");
+    await expect(tooltip).toHaveAccessibleName(
+      `Tooltip with chart data for time ${time} is ${values}`
+    );
+
+    await tab.hover();
+    await expect(tooltip).toHaveCount(0);
+  });
+
   test("valid links", async ({ page }) => {
     const hrefAttrs = await page
       .locator("a")

@@ -57,6 +57,7 @@ const Tooltip: FC<TooltipProps> = ({
           width: `${width}px`,
           height: `${height}px`,
           position: "absolute",
+          visibility: show ? "visible" : "hidden",
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
@@ -171,6 +172,9 @@ const MultipleSeriesTooltipChart = () => {
     onCrosshairMove,
     tooltipData: { time, data, position, show },
   } = useMultipleSeriesTooltip(containerRef, refs, multipleSeriesTooltipOpts);
+  const assetLabels = multipleSeriesData.map(
+    (_, index) => `Asset ${String.fromCharCode(65 + index)}: ${data?.get(index) ?? "-"}`
+  );
 
   return (
     <Chart
@@ -205,7 +209,7 @@ const MultipleSeriesTooltipChart = () => {
         show={show}
         x={position.x}
         y={position.y}
-        ariaLabel={`Tooltip with chart data for time ${time} is ${data}`}
+        ariaLabel={`Tooltip with chart data for time ${time} is ${assetLabels.join(", ")}`}
         width={tooltipWidth}
         height={tooltipHeight}
         sx={{
@@ -218,7 +222,7 @@ const MultipleSeriesTooltipChart = () => {
           <Stack key={index} direction="row" gap="1ch" alignItems="center">
             <Circle sx={{ color, fontSize: "12px" }} />
             <Typography variant="body1" fontWeight="bold" aria-hidden>
-              {`Asset ${String.fromCharCode(65 + index)}: ${data?.get(index) ?? "-"}`}
+              {assetLabels[index]}
             </Typography>
           </Stack>
         ))}
