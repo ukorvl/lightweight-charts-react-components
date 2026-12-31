@@ -33,14 +33,16 @@ export type PaneApiRef<HorzScaleItem = Time> = {
    * Function to initialize the pane API.
    *
    * @deprecated Will be removed from the public type in the next major version. Change the React `key`
-   * of the component to recreate it.
+   * of the component to recreate it. The new pane is added last: to keep the pane order, change the
+   * `key` of the chart instead.
    */
   init: () => IPaneApi<HorzScaleItem> | null;
   /**
    * Function to clear the pane API.
    *
    * @deprecated Will be removed from the public type in the next major version. Change the React `key`
-   * of the component to recreate it.
+   * of the component to recreate it. The new pane is added last: to keep the pane order, change the
+   * `key` of the chart instead.
    */
   clear: () => void;
 };

@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Deprecated
-- deprecate `init()` and `clear()` on all API refs. They will be removed from the public ref types in the next major version, change the component `key` to recreate a chart, series or another component. The `_`-prefixed ref fields are now marked as internal
+- deprecate `init()` and `clear()` on all API refs. They will be removed from the public ref types in the next major version, change the component `key` to recreate a chart or series. The `_`-prefixed ref fields are now marked as internal
 
 ### Fixed
 - expose the TradingView attribution link to assistive technology while keeping the chart layout table presentational

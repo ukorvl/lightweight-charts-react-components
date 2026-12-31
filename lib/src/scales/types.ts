@@ -32,15 +32,15 @@ export type TimeScaleApiRef<HorzScaleItem = Time> = {
   /**
    * Function to initialize the time scale API.
    *
-   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
-   * of the component to recreate it.
+   * @deprecated Will be removed from the public type in the next major version. The chart owns this
+   * scale: change the React `key` of the chart to recreate it.
    */
   init: () => ITimeScaleApi<HorzScaleItem> | null;
   /**
    * Function to clear the time scale API.
    *
-   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
-   * of the component to recreate it.
+   * @deprecated Will be removed from the public type in the next major version. The chart owns this
+   * scale: change the React `key` of the chart to recreate it.
    */
   clear: () => void;
 };
@@ -62,8 +62,8 @@ export type PriceScaleApiRef = {
   /**
    * Function to initialize the price scale API.
    *
-   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
-   * of the component to recreate it.
+   * @deprecated Will be removed from the public type in the next major version. The chart owns this
+   * scale: change the React `key` of the chart to recreate it.
    */
   init: () => IPriceScaleApi | null;
   /**
@@ -73,8 +73,8 @@ export type PriceScaleApiRef = {
   /**
    * Function to clear the price scale API.
    *
-   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
-   * of the component to recreate it.
+   * @deprecated Will be removed from the public type in the next major version. The chart owns this
+   * scale: change the React `key` of the chart to recreate it.
    */
   clear: () => void;
 };
