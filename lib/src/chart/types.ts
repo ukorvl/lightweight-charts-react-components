@@ -138,10 +138,14 @@ export type ChartApiRef<
 > = {
   /**
    * Internal reference to the chart API instance.
+   *
+   * @internal
    */
   _chart: TChartApi | null;
   /**
    * Internal flag set while the chart is being removed along with its children.
+   *
+   * @internal
    */
   _isDisposing: boolean;
   /**
@@ -150,10 +154,16 @@ export type ChartApiRef<
   api: () => TChartApi | null;
   /**
    * Function to initialize the chart API instance.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   init: () => TChartApi | null;
   /**
    * Function to clear the chart API instance.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   clear: () => void;
 };

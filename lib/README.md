@@ -123,6 +123,7 @@ Check out the [Demo](https://ukorvl.github.io/lightweight-charts-react-component
   - [Standalone browser build](#standalone-browser-build)
 - [Usage](#usage)
   - [Updating Series Data](#updating-series-data)
+  - [Recreating a Chart or Series](#recreating-a-chart-or-series)
   - [Chart Container Sizing](#chart-container-sizing)
 - [Agent skill](#agent-skill)
 - [Examples](#examples)
@@ -327,6 +328,10 @@ Use `YYYY-MM-DD` with a zero-padded month and day for string dates, or pass a `B
 By default, series components are reactive: `data` is the complete dataset, and every new array is synced to the chart. To keep live updates cheap, the wrapper calls `series.update()` instead of `series.setData()` when the new array only appends one item with a later `time` or replaces the last item with one of the same `time`, and every earlier item keeps the same object reference. Anything else, such as a refetch, a historical correction, or an array rebuilt from new objects, replaces the whole dataset with `setData()`. Treat data items as immutable: an item changed in place keeps its reference, so the change is not detected. If your feed changes items in place, set `alwaysReplaceData`.
 
 For high-frequency feeds where re-rendering React on every tick is too costly, pass `reactive={false}`, which uses `data` only to initialize the series, and push ticks through the series API ref with `ref.current?.api()?.update(bar)`. Do not mix both approaches on the same series. See the agent skill's [live updates guide](https://github.com/ukorvl/lightweight-charts-react-components/blob/main/skills/lightweight-charts-react-components/references/market-data-and-live-updates.md) for complete recipes.
+
+### Recreating a Chart or Series
+
+To recreate a native chart or series, change the `key` of the component. React then unmounts it and mounts a new one together with its children, for example `<Chart key={symbol}>`. Do not call `init()` or `clear()` on API refs: they are deprecated and leave the refs of child components bound to the removed instance.
 
 ### Chart Container Sizing
 

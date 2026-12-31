@@ -20,6 +20,8 @@ export type PriceLineProps = {
 export type PriceLineApiRef = {
   /**
    * Reference to the price line API.
+   *
+   * @internal
    */
   _priceLine: IPriceLine | null;
   /**
@@ -28,10 +30,16 @@ export type PriceLineApiRef = {
   api: () => IPriceLine | null;
   /**
    * Function to initialize the price line API.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   init: () => IPriceLine | null;
   /**
    * Function to clear the price line API.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   clear: () => void;
 };

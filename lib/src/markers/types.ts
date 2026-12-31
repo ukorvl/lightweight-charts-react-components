@@ -12,6 +12,8 @@ import type {
 export type MarkersApiRef<HorzScaleItem = Time> = {
   /**
    * Internal reference to the series markers API instance.
+   *
+   * @internal
    */
   _markers: ISeriesMarkersPluginApi<HorzScaleItem> | null;
   /**
@@ -20,10 +22,16 @@ export type MarkersApiRef<HorzScaleItem = Time> = {
   api: () => ISeriesMarkersPluginApi<HorzScaleItem> | null;
   /**
    * Function to initialize the series markers API instance.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   init: () => ISeriesMarkersPluginApi<HorzScaleItem> | null;
   /**
    * Function to clear the series markers API instance.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   clear: () => void;
 };

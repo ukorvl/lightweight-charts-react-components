@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Deprecated
+- deprecate `init()` and `clear()` on all API refs. They will be removed from the public ref types in the next major version, change the component `key` to recreate a chart, series or another component. The `_`-prefixed ref fields are now marked as internal
+
 ### Fixed
 - expose the TradingView attribution link to assistive technology while keeping the chart layout table presentational
 - apply `TimeScale.visibleRange` and `TimeScale.visibleLogicalRange` once the chart has data and a non-zero width, for example when a hidden tab is opened, instead of showing a wrong range or throwing
