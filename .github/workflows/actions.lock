@@ -50,7 +50,7 @@ workflows:
         - 'grantbirki/json-yaml-validate@9bbaa8474e3af4e91f25eda8ac194fdc30564d96'
         - 'ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38'
         - 'peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453'
-        - 'softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda'
+        - 'softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5'
         - 'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c'
     '.github/workflows/size-limit.yaml':
         - 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803'
@@ -156,9 +156,9 @@ dependencies:
         commit: 'sha1-84c30a85c19949d7eee79c4ff27748b70285e453'
         owner_id: 30958501
         repo_id: 187915200
-    'softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda':
-        ref: 'v3.0.0'
-        commit: 'sha1-b4309332981a82ec1c5618f44dd2e27cc8bfbfda'
+    'softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5':
+        ref: 'v3.1.1'
+        commit: 'sha1-4b16ca36ffa01f3b44351ceb81325d21f48602d5'
         owner_id: 2242
         repo_id: 204253808
     'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c':
