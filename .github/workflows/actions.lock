@@ -8,7 +8,7 @@ workflows:
         - 'actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0'
         - 'actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
-        - 'coverallsapp/github-action@5cbfd81b66ca5d10c19b062c04de0199c215fb6e'
+        - 'coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329'
         - 'davelosert/vitest-coverage-report-action@02f3c2e641286b7fa308cd3e430783103ce6103b'
         - 'grantbirki/json-yaml-validate@9bbaa8474e3af4e91f25eda8ac194fdc30564d96'
         - 'ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38'
@@ -45,7 +45,7 @@ workflows:
         - 'actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0'
         - 'actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
-        - 'coverallsapp/github-action@5cbfd81b66ca5d10c19b062c04de0199c215fb6e'
+        - 'coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329'
         - 'davelosert/vitest-coverage-report-action@02f3c2e641286b7fa308cd3e430783103ce6103b'
         - 'grantbirki/json-yaml-validate@9bbaa8474e3af4e91f25eda8ac194fdc30564d96'
         - 'ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38'
@@ -106,9 +106,9 @@ dependencies:
         commit: 'sha1-94bc357df29c36c8f8d50ea497c3e225c3c95d1d'
         owner_id: 6877967
         repo_id: 246416439
-    'coverallsapp/github-action@5cbfd81b66ca5d10c19b062c04de0199c215fb6e':
-        ref: 'v2.3.7'
-        commit: 'sha1-5cbfd81b66ca5d10c19b062c04de0199c215fb6e'
+    'coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329':
+        ref: 'v2.3.8'
+        commit: 'sha1-8d6379e14d29928660c4ba802d8e85393440b329'
         owner_id: 16691566
         repo_id: 200696780
     'davelosert/vitest-coverage-report-action@02f3c2e641286b7fa308cd3e430783103ce6103b':
