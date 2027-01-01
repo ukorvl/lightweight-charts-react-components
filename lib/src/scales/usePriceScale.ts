@@ -1,12 +1,14 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { emptyOptions } from "@/_shared/emptyOptions";
 import { BaseInternalError } from "@/_shared/InternalError";
+import { subscribeToSeriesChange } from "@/_shared/seriesChange";
 import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
 import { ChartContext } from "@/chart/ChartContext";
 import { usePaneContext } from "@/pane/usePaneContext";
 import { SeriesContext } from "@/series/SeriesContext";
 import type { PriceScaleProps, PriceScaleApiRef } from "./types";
+import type { IPriceScaleApi } from "lightweight-charts";
 
 export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) => {
   const { isReady: chartIsReady, chartApiRef: chart } = useSafeContext(ChartContext);
@@ -18,6 +20,31 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
   const optionsRef = useLatestRef(options);
   const priceScaleIdRef = useRef(id);
   const paneIndexRef = useRef<number | undefined>(undefined);
+  const areOptionsAppliedRef = useRef(false);
+
+  // lightweight-charts deletes an overlay price scale together with its last series and creates a
+  // new one with default options later. Options are applied once to each scale it creates, and
+  // wait while there is none: applying them to a missing scale throws in the development build.
+  const applyOptionsOnce = (priceScale: IPriceScaleApi) => {
+    const currentId = priceScaleIdRef.current;
+    const isScaleCreated =
+      currentId === "left" ||
+      currentId === "right" ||
+      paneApiRef
+        ?.api()
+        ?.getSeries()
+        .some(paneSeries => paneSeries.options().priceScaleId === currentId);
+
+    if (!isScaleCreated) {
+      areOptionsAppliedRef.current = false;
+      return;
+    }
+
+    if (!areOptionsAppliedRef.current) {
+      areOptionsAppliedRef.current = true;
+      priceScale.applyOptions(optionsRef.current);
+    }
+  };
 
   const priceScaleApiRef = useRef<PriceScaleApiRef>({
     _priceScale: null,
@@ -55,7 +82,8 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
           paneIndexRef.current
         );
 
-        this._priceScale.applyOptions(optionsRef.current);
+        areOptionsAppliedRef.current = false;
+        applyOptionsOnce(this._priceScale);
       }
 
       return this._priceScale;
@@ -69,7 +97,8 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
 
       paneIndexRef.current = paneApiRef?.api()?.paneIndex();
       this._priceScale = chart.api()!.priceScale(idToSet, paneIndexRef.current);
-      this._priceScale.applyOptions(optionsRef.current);
+      areOptionsAppliedRef.current = false;
+      applyOptionsOnce(this._priceScale);
     },
     clear() {
       this._priceScale = null;
@@ -98,6 +127,18 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
 
     priceScaleApiRef.current.init();
   }, [chartIsReady, isInsidePane, isPaneReady, isParentSeriesReady]);
+
+  useEffect(() => {
+    if (!chart) return;
+
+    return subscribeToSeriesChange(chart, () => {
+      const priceScale = priceScaleApiRef.current.api();
+
+      if (priceScale !== null) {
+        applyOptionsOnce(priceScale);
+      }
+    });
+  }, [chart]);
 
   useLayoutEffect(() => {
     return () => {

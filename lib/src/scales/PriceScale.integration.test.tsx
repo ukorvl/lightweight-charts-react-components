@@ -1,5 +1,6 @@
 import "vitest-canvas-mock";
 import { render } from "@testing-library/react";
+import { LineSeries as NativeLineSeries } from "lightweight-charts";
 import { createRef } from "react";
 import React from "react";
 import { describe, expect, it } from "vitest";
@@ -189,5 +190,129 @@ describe("PriceScale with a real chart", () => {
     expect(chart.priceScale("volume", 0).options().scaleMargins).toEqual(
       overlayOptions.scaleMargins
     );
+  });
+
+  describe("overlay price scale that is removed and created again", () => {
+    const nextOptions = { scaleMargins: { top: 0.3, bottom: 0.1 } };
+
+    type OverlayProps = {
+      show?: boolean;
+      seriesKey?: string;
+      scaleId?: string;
+      nested?: boolean;
+      getOptions?: () => typeof overlayOptions;
+    };
+
+    const setup = (initialProps: OverlayProps) => {
+      const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
+      const Overlay = ({
+        show = true,
+        seriesKey = "first",
+        scaleId = "volume",
+        nested = false,
+        getOptions = () => overlayOptions,
+      }: OverlayProps) => {
+        const priceScale = <PriceScale id="volume" options={getOptions()} />;
+
+        return (
+          <Chart ref={chartRef} options={chartOptions}>
+            <Pane>
+              <LineSeries data={data} />
+              {show && (
+                <HistogramSeries
+                  key={seriesKey}
+                  data={data}
+                  options={{ priceScaleId: scaleId }}
+                >
+                  {nested && priceScale}
+                </HistogramSeries>
+              )}
+              {!nested && priceScale}
+            </Pane>
+          </Chart>
+        );
+      };
+      const { rerender } = render(<Overlay {...initialProps} />);
+      const getMargins = () =>
+        chartRef.current!.api()!.priceScale("volume", 0).options().scaleMargins;
+
+      expect(getMargins()).toEqual(overlayOptions.scaleMargins);
+
+      return {
+        chartRef,
+        getMargins,
+        update: (props: OverlayProps) => {
+          rerender(<Overlay {...initialProps} {...props} />);
+        },
+      };
+    };
+
+    const inlineOptions = () => ({ scaleMargins: { top: 0.8, bottom: 0 } });
+
+    it.each<[string, OverlayProps, OverlayProps]>([
+      ["a sibling series is hidden and shown", {}, { show: false }],
+      [
+        "a sibling series is hidden and shown with inline options",
+        { getOptions: inlineOptions },
+        { show: false },
+      ],
+      ["a parent series is hidden and shown", { nested: true }, { show: false }],
+      ["a sibling series moves to another scale and back", {}, { scaleId: "right" }],
+      [
+        "a parent series moves to another scale and back",
+        { nested: true },
+        { scaleId: "right" },
+      ],
+      [
+        "a parent series moves to another scale and back with inline options",
+        { nested: true, getOptions: inlineOptions },
+        { scaleId: "right" },
+      ],
+    ])("keeps the options when %s", (_label, initialProps, awayProps) => {
+      const { getMargins, update } = setup(initialProps);
+
+      update(awayProps);
+      update({});
+
+      expect(getMargins()).toEqual(overlayOptions.scaleMargins);
+    });
+
+    it.each([false, true])(
+      "keeps the options when the series key changes (nested: %s)",
+      nested => {
+        const { getMargins, update } = setup({ nested });
+
+        update({ seriesKey: "second" });
+
+        expect(getMargins()).toEqual(overlayOptions.scaleMargins);
+      }
+    );
+
+    it("applies the latest options that changed while the scale did not exist", () => {
+      const { getMargins, update } = setup({});
+
+      update({ show: false });
+      update({ show: false, getOptions: () => nextOptions });
+      update({ getOptions: () => nextOptions });
+
+      expect(getMargins()).toEqual(nextOptions.scaleMargins);
+    });
+
+    it("does not overwrite native changes while the scale still has a series", () => {
+      const { chartRef, getMargins, update } = setup({});
+      const chart = chartRef.current!.api()!;
+      const extraSeries = chart.addSeries(
+        NativeLineSeries,
+        { priceScaleId: "volume" },
+        0
+      );
+
+      chart.priceScale("volume", 0).applyOptions(nextOptions);
+      update({ show: false });
+      update({});
+
+      expect(getMargins()).toEqual(nextOptions.scaleMargins);
+      chart.removeSeries(extraSeries);
+    });
   });
 });

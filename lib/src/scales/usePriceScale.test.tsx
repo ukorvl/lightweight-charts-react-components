@@ -31,6 +31,7 @@ const mockChart = {
 const mockPane = {
   api: () => ({
     paneIndex: () => 0,
+    getSeries: () => [],
   }),
 } as unknown as PaneApiRef<unknown>;
 
@@ -38,6 +39,7 @@ const createPane = (paneIndex: number) =>
   ({
     api: () => ({
       paneIndex: () => paneIndex,
+      getSeries: () => [],
     }),
   }) as unknown as PaneApiRef<unknown>;
 
@@ -404,7 +406,12 @@ describe("usePriceScale", () => {
     vi.mocked(usePaneContext).mockReturnValue({
       isPaneReady: true,
       isInsidePane: true,
-      paneApiRef: mockPane,
+      paneApiRef: {
+        api: () => ({
+          paneIndex: () => 0,
+          getSeries: () => [{ options: () => ({ priceScaleId: "overlay" }) }],
+        }),
+      } as unknown as PaneApiRef<unknown>,
     });
 
     const seriesContext: ISeriesContext<unknown> = {

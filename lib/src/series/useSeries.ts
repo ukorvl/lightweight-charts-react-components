@@ -13,6 +13,7 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 import { emptyOptions } from "@/_shared/emptyOptions";
 import { BaseInternalError } from "@/_shared/InternalError";
+import { notifySeriesChange } from "@/_shared/seriesChange";
 import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
 import { ChartContext } from "@/chart/ChartContext";
@@ -64,7 +65,7 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
       if (!this._series) {
         const chartApi = chart?.api();
 
-        if (!chartApi) {
+        if (!chart || !chartApi) {
           return null;
         }
 
@@ -98,6 +99,8 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
           );
         }
 
+        notifySeriesChange(chart);
+
         const initialData = dataRef.current;
         this._series?.setData(initialData);
         syncedDataRef.current = reactiveRef.current ? initialData : null;
@@ -116,6 +119,9 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
         }
         this._series = null;
         syncedDataRef.current = null;
+        if (chart && !chart._isDisposing) {
+          notifySeriesChange(chart);
+        }
         setIsReady(false);
       }
     },
@@ -180,6 +186,8 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
 
     if (options) {
       seriesApiRef.current.api()?.applyOptions(options);
+      // The options can move the series to another price scale.
+      notifySeriesChange(chart);
     }
   }, [options]);
 
