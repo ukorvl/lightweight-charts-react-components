@@ -10,6 +10,9 @@ export type PriceLineProps = {
   price: number;
   /**
    * Options for the price line.
+   *
+   * Updates merge with existing options. Omitted keys keep their values. To reset an option,
+   * pass its default value explicitly or change the component `key` to start over.
    */
   options?: Omit<Partial<PriceLineOptions>, "price">;
 };

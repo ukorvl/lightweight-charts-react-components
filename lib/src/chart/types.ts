@@ -74,6 +74,9 @@ export type GenericChartProps<
    *
    * Options are applied again when their object reference changes. Memoize this object when
    * other props update frequently, or omit it when there are no chart options.
+   *
+   * Updates merge with existing options. Omitted keys keep their values. To reset an option,
+   * pass its default value explicitly or change the component `key` to start over.
    */
   options?: DeepPartial<TOptions>;
   /**
