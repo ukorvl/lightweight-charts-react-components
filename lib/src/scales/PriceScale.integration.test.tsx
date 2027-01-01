@@ -1,6 +1,6 @@
 import "vitest-canvas-mock";
 import { render } from "@testing-library/react";
-import { createRef } from "react";
+import { act, createRef, memo, useState } from "react";
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { Chart } from "@/chart";
@@ -189,5 +189,154 @@ describe("PriceScale with a real chart", () => {
     expect(chart.priceScale("volume", 0).options().scaleMargins).toEqual(
       overlayOptions.scaleMargins
     );
+  });
+
+  describe("when the overlay price scale is removed and created again", () => {
+    const volumeOptions = { priceScaleId: "volume" };
+    const rightOptions = { priceScaleId: "right" };
+
+    type OverlayProps = {
+      nested?: boolean;
+      showSeries?: boolean;
+      showPriceScale?: boolean;
+      seriesKey?: string;
+      seriesOptions?: { priceScaleId: string };
+      options?: { scaleMargins: { top: number; bottom: number } };
+    };
+
+    const renderOverlay = (initialProps: OverlayProps = {}) => {
+      const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
+      const Overlay = ({
+        nested = false,
+        showSeries = true,
+        showPriceScale = true,
+        seriesKey = "initial",
+        seriesOptions = volumeOptions,
+        options = overlayOptions,
+      }: OverlayProps) => {
+        const priceScale = showPriceScale && <PriceScale id="volume" options={options} />;
+
+        return (
+          <Chart ref={chartRef} options={chartOptions}>
+            <Pane>
+              <LineSeries data={data} />
+              {showSeries && (
+                <HistogramSeries key={seriesKey} data={data} options={seriesOptions}>
+                  {nested && priceScale}
+                </HistogramSeries>
+              )}
+              {!nested && priceScale}
+            </Pane>
+          </Chart>
+        );
+      };
+      const { rerender } = render(<Overlay {...initialProps} />);
+
+      return {
+        update: (props: OverlayProps) =>
+          rerender(<Overlay {...initialProps} {...props} />),
+        getMargins: () =>
+          chartRef.current!.api()!.priceScale("volume", 0).options().scaleMargins,
+      };
+    };
+
+    describe.each([
+      ["next to the series", false],
+      ["inside the series", true],
+    ])("and PriceScale is %s", (_label, nested) => {
+      it.each<[string, OverlayProps]>([
+        ["is hidden and shown", { showSeries: false }],
+        ["moves to another price scale and back", { seriesOptions: rightOptions }],
+      ])("keeps the options when the series %s", (_action, props) => {
+        const { update, getMargins } = renderOverlay({ nested });
+
+        update(props);
+        expect(getMargins()).not.toEqual(overlayOptions.scaleMargins);
+
+        update({});
+        expect(getMargins()).toEqual(overlayOptions.scaleMargins);
+      });
+
+      it("keeps the options when the series key changes", () => {
+        const { update, getMargins } = renderOverlay({ nested });
+
+        update({ seriesKey: "next" });
+
+        expect(getMargins()).toEqual(overlayOptions.scaleMargins);
+      });
+    });
+
+    it("applies options that changed while the price scale did not exist", () => {
+      const nextOptions = { scaleMargins: { top: 0.5, bottom: 0.2 } };
+      const { update, getMargins } = renderOverlay();
+
+      update({ showSeries: false });
+      update({ showSeries: false, options: nextOptions });
+      update({ options: nextOptions });
+
+      expect(getMargins()).toEqual(nextOptions.scaleMargins);
+    });
+
+    it("stops applying options after PriceScale unmounts", () => {
+      const { update, getMargins } = renderOverlay();
+
+      update({ showPriceScale: false });
+      update({ showPriceScale: false, showSeries: false });
+      update({ showPriceScale: false });
+
+      expect(getMargins()).not.toEqual(overlayOptions.scaleMargins);
+    });
+  });
+
+  it("applies options when a series is added later without rerendering PriceScale", () => {
+    const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
+    let showSeries: (value: boolean) => void;
+    const Volume = memo(() => {
+      const [isVisible, setIsVisible] = useState(false);
+      showSeries = setIsVisible;
+
+      return isVisible ? (
+        <HistogramSeries data={data} options={{ priceScaleId: "volume" }} />
+      ) : null;
+    });
+    Volume.displayName = "Volume";
+
+    render(
+      <Chart ref={chartRef} options={chartOptions}>
+        <Pane>
+          <PriceScale id="volume" options={overlayOptions} />
+          <LineSeries data={data} />
+          <Volume />
+        </Pane>
+      </Chart>
+    );
+    act(() => showSeries(true));
+
+    const chart = chartRef.current!.api()!;
+    expect(chart.priceScale("volume", 0).options().scaleMargins).toEqual(
+      overlayOptions.scaleMargins
+    );
+  });
+
+  it("does not reapply options while the price scale stays in use", () => {
+    const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
+    const imperativeMargins = { top: 0.4, bottom: 0.3 };
+    const Overlay = ({ showSecond }: { showSecond: boolean }) => (
+      <Chart ref={chartRef} options={chartOptions}>
+        <Pane>
+          <HistogramSeries data={data} options={{ priceScaleId: "volume" }} />
+          {showSecond && <LineSeries data={data} options={{ priceScaleId: "volume" }} />}
+          <PriceScale id="volume" options={overlayOptions} />
+        </Pane>
+      </Chart>
+    );
+
+    const { rerender } = render(<Overlay showSecond={false} />);
+    const priceScale = chartRef.current!.api()!.priceScale("volume", 0);
+    priceScale.applyOptions({ scaleMargins: imperativeMargins });
+    rerender(<Overlay showSecond />);
+    rerender(<Overlay showSecond={false} />);
+
+    expect(priceScale.options().scaleMargins).toEqual(imperativeMargins);
   });
 });

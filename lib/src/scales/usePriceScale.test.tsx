@@ -31,6 +31,7 @@ const mockChart = {
 const mockPane = {
   api: () => ({
     paneIndex: () => 0,
+    priceScale: () => mockPriceScaleApi,
   }),
 } as unknown as PaneApiRef<unknown>;
 
@@ -38,6 +39,7 @@ const createPane = (paneIndex: number) =>
   ({
     api: () => ({
       paneIndex: () => paneIndex,
+      priceScale: () => mockPriceScaleApi,
     }),
   }) as unknown as PaneApiRef<unknown>;
 
@@ -465,7 +467,7 @@ describe("usePriceScale", () => {
       isPaneReady: true,
       isInsidePane: true,
       paneApiRef: {
-        api: () => ({ paneIndex: () => paneIndex }),
+        api: () => ({ paneIndex: () => paneIndex, priceScale: () => mockPriceScaleApi }),
       } as unknown as PaneApiRef<unknown>,
     });
 
@@ -500,7 +502,10 @@ describe("usePriceScale", () => {
       isPaneReady: true,
       isInsidePane: true,
       paneApiRef: {
-        api: () => (paneIndex === undefined ? null : { paneIndex: () => paneIndex }),
+        api: () =>
+          paneIndex === undefined
+            ? null
+            : { paneIndex: () => paneIndex, priceScale: () => mockPriceScaleApi },
       } as unknown as PaneApiRef<unknown>,
     });
 
@@ -529,7 +534,7 @@ describe("usePriceScale", () => {
       isPaneReady: true,
       isInsidePane: true,
       paneApiRef: {
-        api: () => ({ paneIndex: () => paneIndex }),
+        api: () => ({ paneIndex: () => paneIndex, priceScale: () => mockPriceScaleApi }),
       } as unknown as PaneApiRef<unknown>,
     });
 

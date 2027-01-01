@@ -6,7 +6,9 @@ import { useSafeContext } from "@/_shared/useSafeContext";
 import { ChartContext } from "@/chart/ChartContext";
 import { usePaneContext } from "@/pane/usePaneContext";
 import { SeriesContext } from "@/series/SeriesContext";
+import { subscribePriceScaleUsage } from "./priceScaleUsage";
 import type { PriceScaleProps, PriceScaleApiRef } from "./types";
+import type { IPaneApi, Time } from "lightweight-charts";
 
 export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) => {
   const { isReady: chartIsReady, chartApiRef: chart } = useSafeContext(ChartContext);
@@ -18,6 +20,20 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
   const optionsRef = useLatestRef(options);
   const priceScaleIdRef = useRef(id);
   const paneIndexRef = useRef<number | undefined>(undefined);
+  // Whether the current native scale has the latest options. A missing scale does not: when a
+  // series creates it again, it starts with default options.
+  const hasOptionsRef = useRef(false);
+
+  function syncOptions() {
+    const priceScaleApi = priceScaleApiRef.current.api();
+    if (!priceScaleApi) return;
+
+    const exists = hasNativePriceScale(paneApiRef?.api(), priceScaleIdRef.current);
+    if (exists && !hasOptionsRef.current) {
+      priceScaleApi.applyOptions(optionsRef.current);
+    }
+    hasOptionsRef.current = exists;
+  }
 
   const priceScaleApiRef = useRef<PriceScaleApiRef>({
     _priceScale: null,
@@ -55,7 +71,8 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
           paneIndexRef.current
         );
 
-        this._priceScale.applyOptions(optionsRef.current);
+        hasOptionsRef.current = false;
+        syncOptions();
       }
 
       return this._priceScale;
@@ -69,7 +86,8 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
 
       paneIndexRef.current = paneApiRef?.api()?.paneIndex();
       this._priceScale = chart.api()!.priceScale(idToSet, paneIndexRef.current);
-      this._priceScale.applyOptions(optionsRef.current);
+      hasOptionsRef.current = false;
+      syncOptions();
     },
     clear() {
       this._priceScale = null;
@@ -97,6 +115,11 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
     }
 
     priceScaleApiRef.current.init();
+
+    const chartApi = chart?.api();
+    if (!chartApi) return;
+
+    return subscribePriceScaleUsage(chartApi, syncOptions);
   }, [chartIsReady, isInsidePane, isPaneReady, isParentSeriesReady]);
 
   useLayoutEffect(() => {
@@ -114,4 +137,17 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
   }, [id, options]);
 
   return priceScaleApiRef;
+};
+
+// `chart.priceScale(id)` also returns an API for a missing scale, while the pane method throws.
+const hasNativePriceScale = (
+  paneApi: Pick<IPaneApi<Time>, "priceScale"> | null | undefined,
+  id: string
+) => {
+  try {
+    paneApi?.priceScale(id);
+    return !!paneApi;
+  } catch {
+    return false;
+  }
 };

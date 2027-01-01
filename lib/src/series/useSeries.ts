@@ -18,6 +18,7 @@ import { useSafeContext } from "@/_shared/useSafeContext";
 import { ChartContext } from "@/chart/ChartContext";
 import type { IChartContext } from "@/chart/types";
 import { usePaneContext } from "@/pane/usePaneContext";
+import { notifyPriceScaleUsage } from "@/scales/priceScaleUsage";
 import type { CustomSeriesUniqueProps, SeriesApiRef, SeriesTemplateProps } from "./types";
 import type { SeriesDefinition, ISeriesApi, SeriesType } from "lightweight-charts";
 
@@ -104,6 +105,7 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
         if (seriesOrderRef.current !== undefined) {
           this._series?.setSeriesOrder(seriesOrderRef.current);
         }
+        notifyPriceScaleUsage(chartApi);
         setIsReady(true);
       }
 
@@ -111,8 +113,11 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
     },
     clear() {
       if (this._series !== null) {
-        if (!chart?._isDisposing) {
-          chart?.api()?.removeSeries(this._series);
+        const chartApi = chart?.api();
+
+        if (chartApi && !chart?._isDisposing) {
+          chartApi.removeSeries(this._series);
+          notifyPriceScaleUsage(chartApi);
         }
         this._series = null;
         syncedDataRef.current = null;
@@ -176,10 +181,13 @@ export const useSeries = <T extends SeriesType, HorzScaleItem = Time>({
   }, [data, reactive, alwaysReplaceData]);
 
   useLayoutEffect(() => {
-    if (!chart) return;
+    const chartApi = chart?.api();
+
+    if (!chartApi) return;
 
     if (options) {
       seriesApiRef.current.api()?.applyOptions(options);
+      notifyPriceScaleUsage(chartApi);
     }
   }, [options]);
 
