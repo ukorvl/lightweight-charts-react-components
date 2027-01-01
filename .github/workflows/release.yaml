@@ -67,7 +67,7 @@ jobs:
         run: node scripts/release-notes.mts check --tag "$TAG_NAME"
 
       - name: Check versions in sync
-        uses: ./.github/actions/check-versions-in-sync
+        uses: $/.github/actions/check-versions-in-sync
         with:
           PACKAGE_JSON: lib/package.json
           JSR_JSON: lib/jsr.json
@@ -82,12 +82,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Lint
-        uses: ./.github/actions/lint
+        uses: $/.github/actions/lint
         with:
           check-commits: false
 
@@ -100,18 +100,18 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Smoke test packed npm package
         run: npm run test:packed-consumer
 
       - name: Test lib
-        uses: ./.github/actions/test-lib
+        uses: $/.github/actions/test-lib
         with:
           upload-coverage: false
           coverage-report: false
@@ -126,12 +126,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Run examples unit tests
         working-directory: examples
@@ -150,12 +150,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: false # don't need to setup node, it's already in the container
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Run E2E tests
         working-directory: examples
@@ -184,12 +184,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: false # don't need to setup node, it's already in the container
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Run Lighthouse tests
         working-directory: examples
@@ -211,12 +211,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Run mutation tests
-        uses: ./.github/actions/test-mutation
+        uses: $/.github/actions/test-mutation
         with:
           workspace: ${{ matrix.workspace }}
           should-post-result: "false"
@@ -237,12 +237,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Run publint
         working-directory: lib
@@ -288,7 +288,7 @@ jobs:
 
       # Only the jsr CLI is used from here. Install scripts are off, so no other dependency runs in this job.
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
@@ -299,7 +299,7 @@ jobs:
           path: ${{ runner.temp }}/npm-package
 
       - name: Create a new release
-        uses: ./.github/actions/create-release
+        uses: $/.github/actions/create-release
         with:
           tag: ${{ needs.check-semver-tag.outputs.tag_name }}
           package-dir: ${{ runner.temp }}/npm-package
@@ -322,18 +322,18 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Build deployable examples
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
         with:
           base-path: /lightweight-charts-react-components
           deploy: true
 
       - name: Deploy
-        uses: ./.github/actions/deploy-examples
+        uses: $/.github/actions/deploy-examples
         with:
           keep-files: true
           branch: gh-pages

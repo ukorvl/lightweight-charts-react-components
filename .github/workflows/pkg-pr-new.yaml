@@ -32,12 +32,12 @@ jobs:
           ref: ${{ github.sha }}
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Publish preview package
         run: npm exec -- pkg-pr-new publish ./lib --packageManager=npm

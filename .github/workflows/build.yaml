@@ -27,12 +27,12 @@ jobs:
           fetch-depth: 0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Lint
-        uses: ./.github/actions/lint
+        uses: $/.github/actions/lint
         with:
           check-commits: ${{ github.event_name == 'pull_request' }}
           commit_base_sha: ${{ github.event.pull_request.base.sha || '' }}
@@ -56,15 +56,15 @@ jobs:
         run: bash ./.github/scripts/detect-lib-coverage-changes.sh
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Test
-        uses: ./.github/actions/test-lib
+        uses: $/.github/actions/test-lib
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           coverage-report: ${{ steps.lib-coverage.outputs.changed }}
@@ -79,15 +79,15 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Test
-        uses: ./.github/actions/test-lib
+        uses: $/.github/actions/test-lib
         with:
           upload-coverage: ${{ github.event_name == 'push' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -100,7 +100,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
@@ -116,7 +116,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
@@ -132,12 +132,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Benchmark
-        uses: ./.github/actions/bench
+        uses: $/.github/actions/bench
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -159,12 +159,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: false # don't need to setup node, it's already in the container
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Run E2E tests
         working-directory: examples
@@ -191,7 +191,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
@@ -227,12 +227,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: false # don't need to setup node, it's already in the container
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Run Lighthouse tests
         working-directory: examples
@@ -252,12 +252,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Run mutation tests
-        uses: ./.github/actions/test-mutation
+        uses: $/.github/actions/test-mutation
         with:
           workspace: ${{ matrix.workspace }}
           should-post-result: ${{ matrix.workspace == 'lib' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
