@@ -71,6 +71,10 @@ type SeriesParameters<T extends SeriesType, HorzScaleItem = Time> = {
    * used to initialize the series. Switching `reactive` back to `true` immediately replaces the
    * whole dataset with the current `data` through `setData()`, even if the array is unchanged, so
    * points added imperatively in the meantime are dropped.
+   *
+   * Hiding a chart with React's `<Activity>` also tears down the chart. When shown again,
+   * the series starts from `data` and the previous zoom is lost. Keep a snapshot of live
+   * bars outside the chart and pass it as `data` when remounting.
    */
   reactive?: boolean;
   /**
@@ -78,12 +82,16 @@ type SeriesParameters<T extends SeriesType, HorzScaleItem = Time> = {
    *
    * Options are applied again when their object reference changes. Memoize this object when
    * other props update frequently, or omit it when there are no series options.
+   *
+   * Updates merge with existing options. Omitted keys keep their values. To reset an option,
+   * pass its default value explicitly or change the component `key` to start over.
    */
   options?: SeriesOptions<T>;
   seriesOrder?: ReturnType<ISeriesApi<T>["seriesOrder"]>;
   /**
    * If true, the series will replace its data on every reactive update by calling `setData(data)`.
-   * Use it when your feed changes data items in place, which the incremental check cannot detect.
+   * If your feed mutates items in place, pass a new array (e.g. `data={[...bars]}`).
+   * Reusing the same array skips the update even when `alwaysReplaceData` is true.
    *
    * If false, the wrapper follows the incremental update rules documented on `data` and uses
    * `update()` only for a safe last-bar replace or a pure append.

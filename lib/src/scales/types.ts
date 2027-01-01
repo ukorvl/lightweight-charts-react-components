@@ -68,6 +68,9 @@ export type PriceScaleApiRef = {
   init: () => IPriceScaleApi | null;
   /**
    * Function to set the ID of the price scale.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Use the `id` prop
+   * instead: it overrides the value set here when `id` or `options` change.
    */
   setId: (id: string) => void;
   /**
@@ -117,6 +120,9 @@ export type TimeScaleProps<HorzScaleItem = Time> = {
    *
    * Options are applied again when their object reference changes. Memoize this object when
    * other props update frequently, or omit it when there are no time scale options.
+   *
+   * Updates merge with existing options. Omitted keys keep their values. To reset an option,
+   * pass its default value explicitly or change the chart's `key` to start over.
    */
   options?: TimeScaleOptions;
   /**
@@ -134,6 +140,9 @@ export type PriceScaleProps = {
    *
    * Options are applied again when their object reference changes. Memoize this object when
    * other props update frequently, or omit it when there are no price scale options.
+   *
+   * Updates merge with existing options. Omitted keys keep their values. To reset an option,
+   * pass its default value explicitly or change the chart's `key` to start over.
    */
   options?: PriceScaleOptions;
   /**

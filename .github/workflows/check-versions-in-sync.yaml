@@ -27,7 +27,7 @@ jobs:
           package-manager-cache: false
 
       - name: Check versions in sync
-        uses: ./.github/actions/check-versions-in-sync
+        uses: $/.github/actions/check-versions-in-sync
         with:
           PACKAGE_JSON: lib/package.json
           JSR_JSON: lib/jsr.json

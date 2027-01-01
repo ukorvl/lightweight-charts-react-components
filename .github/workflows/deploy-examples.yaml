@@ -25,20 +25,25 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
         with:
           base-path: /lightweight-charts-react-components
           deploy: true
 
       - name: Deploy
-        uses: ./.github/actions/deploy-examples
+        uses: $/.github/actions/deploy-examples
         with:
           keep-files: ${{ github.event.inputs['keep-files'] }}
           branch: ${{ github.event.inputs.branch }}

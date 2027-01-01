@@ -44,6 +44,7 @@ Thumbs.db
 *.tgz
 .pnpm-debug.log
 *.lock
+!.github/workflows/actions.lock
 
 # Misc
 *.log

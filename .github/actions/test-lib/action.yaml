@@ -31,7 +31,7 @@ runs:
         bash ./.github/scripts/prepare-base-lib-coverage.sh "${{ github.event.pull_request.base.ref }}"
 
     - name: Report lib coverage
-      uses: davelosert/vitest-coverage-report-action@02f3c2e641286b7fa308cd3e430783103ce6103b # v2.12.0
+      uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0 # v2.13.2
       if: ${{ inputs.coverage-report == 'true' }}
       with:
         github-token: ${{ inputs.github-token }}
@@ -46,7 +46,7 @@ runs:
 
     - name: Upload tests (lib only) coverage to Coveralls
       if: ${{ inputs.upload-coverage == 'true' }}
-      uses: coverallsapp/github-action@5cbfd81b66ca5d10c19b062c04de0199c215fb6e # v2.3.7
+      uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
       with:
         github-token: ${{ inputs.github-token }}
         base-path: "lib"
