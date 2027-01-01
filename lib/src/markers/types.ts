@@ -46,6 +46,9 @@ export type MarkersProps<HorzScaleItem = Time> = {
   markers: SeriesMarker<HorzScaleItem>[];
   /**
    * Options for the markers. Changes are applied to the existing plugin regardless of `reactive`.
+   *
+   * Updates merge with existing options. Omitted keys keep their values. To reset an option,
+   * pass its default value explicitly or change the component `key` to start over.
    */
   options?: DeepPartial<SeriesMarkersOptions>;
   /**

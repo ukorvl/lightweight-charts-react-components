@@ -19,7 +19,7 @@ later time or a same-time last-item replacement when all earlier item references
 match the previous `data` prop. Other changes use `setData()`. Preserving references
 allows the optimization; do not promise it for every upstream data representation.
 Items changed in place keep their references and are not detected, so treat items as
-immutable or set `alwaysReplaceData` for a feed that mutates them.
+immutable or set `alwaysReplaceData` and pass a new array (e.g. `data={[...bars]}`).
 
 `reactive={false}` still calls `setData(data)` during initialization. It ignores
 subsequent data prop changes. Switching it back to `true` immediately replaces the
@@ -177,7 +177,7 @@ A non-null wrapper ref can still contain a null API until initialization finishe
 
 ```tsx
 import { useEffect, useRef, useState } from "react";
-import type { IChartApi, Time, UTCTimestamp } from "lightweight-charts";
+import type { IChartApi, Time } from "lightweight-charts";
 import {
   CandlestickSeries,
   Chart,
@@ -199,7 +199,8 @@ export function ImperativeCandles({
   // The seed stays stable; mount with a new key for another dataset identity.
   const [seed] = useState(() => initialData.map(bar => ({ ...bar })));
 
-  const fitted = useRef(false);
+  const history = useRef<Candle[] | null>(null);
+  const fittedChart = useRef<IChartApi | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -214,19 +215,20 @@ export function ImperativeCandles({
         frame = requestAnimationFrame(startWhenReady);
         return;
       }
-      // Fit after initialization, then leave the viewport to the user.
-      if (!fitted.current) {
-        fitted.current = true;
+      // React Activity preserves refs but recreates the chart when shown again.
+      if (fittedChart.current !== chart) {
+        if (history.current) series.setData(history.current.slice());
         chart.timeScale().fitContent();
+        fittedChart.current = chart;
       }
-      // After a resubscribe the series can hold newer bars than the seed, and
-      // update() throws on a bar older than the series tail.
-      const current = series.data();
-      let lastTime = current[current.length - 1]?.time as UTCTimestamp | undefined;
+      const bars = (history.current ??= seed.slice());
       unsubscribe = subscribe(bar => {
-        if (!active || (lastTime !== undefined && bar.time < lastTime)) return;
+        if (!active) return;
+        const last = bars[bars.length - 1];
+        if (last && bar.time < last.time) return;
         series.update({ ...bar });
-        lastTime = bar.time;
+        if (last && bar.time === last.time) bars[bars.length - 1] = { ...bar };
+        else bars.push({ ...bar });
       });
     };
     startWhenReady();
@@ -235,7 +237,7 @@ export function ImperativeCandles({
       cancelAnimationFrame(frame);
       unsubscribe?.();
     };
-  }, [subscribe]);
+  }, [seed, subscribe]);
 
   return (
     <Chart
@@ -250,6 +252,10 @@ export function ImperativeCandles({
 ```
 
 Keep `subscribe` stable: each new function closes and reopens the feed.
+Hiding the chart with React's `<Activity>` stops the subscription. On show, the
+recipe restores the bars received before hiding and fits the new chart. Replay
+missed bars on reconnect. For a full unmount, keep the latest snapshot in the
+parent and pass it as `initialData` on the next mount.
 
 For explicit “Live” controls, call `chartRef.current?.api()?.timeScale().scrollToRealTime()`
 from the control handler. `fitContent()` shows the entire dataset; it does not mean
