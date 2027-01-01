@@ -1,6 +1,6 @@
 {
   "name": "lightweight-charts-react-components",
-  "version": "2.9.2",
+  "version": "2.10.0",
   "scripts": {
     "build": "rslib build",
     "dev": "rslib build --watch",
