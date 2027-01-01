@@ -180,9 +180,9 @@ is expensive, move it into the data owner rather than mutating chart input objec
 ## Recipe: compact volume overlay with the correct scale owner
 
 Give the volume series a custom `priceScaleId` and render `PriceScale` with the
-same `id` inside that series. The overlay scale exists only after a series that
-uses it is added: a nested `PriceScale` waits for its parent
-series and targets the pane it is rendered in.
+same `id` inside that series. The overlay scale exists only while a series uses
+it; `PriceScale` applies its options when the scale is created and targets the
+pane it is rendered in.
 Keep scale options in stable objects so they are not reapplied on every
 render.
 
