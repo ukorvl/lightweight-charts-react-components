@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 - deprecate `setId()` on `PriceScaleApiRef`. It will be removed from the public ref type in the next major version, use the `id` prop of `PriceScale` instead
 
+### Fixed
+- keep `PriceScale.options` on a custom (overlay) price scale when its last series is removed and added again, recreated with a new `key`, or moved to another price scale and back. Changing `options` while the price scale does not exist no longer throws in the development build of `lightweight-charts`
+
 ## [2.10.0] - 2027-01-01
 ### Deprecated
 - deprecate `init()` and `clear()` on all API refs. They will be removed from the public ref types in the next major version, change the component `key` to recreate a chart or series. The `_`-prefixed ref fields are now marked as internal

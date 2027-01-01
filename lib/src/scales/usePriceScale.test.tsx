@@ -1,15 +1,11 @@
 import { renderHook } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BaseInternalError } from "@/_shared/InternalError";
 import { useSafeContext } from "@/_shared/useSafeContext";
 import type { PaneApiRef } from "@/pane";
 import { usePaneContext } from "@/pane/usePaneContext";
-import { SeriesContext } from "@/series/SeriesContext";
-import type { ISeriesContext } from "@/series/types";
 import { usePriceScale } from "./usePriceScale";
 import type { PriceScaleProps } from "./types";
-import type { ReactNode } from "react";
 
 vi.mock("@/_shared/useSafeContext");
 vi.mock("@/pane/usePaneContext");
@@ -31,6 +27,7 @@ const mockChart = {
 const mockPane = {
   api: () => ({
     paneIndex: () => 0,
+    priceScale: () => mockPriceScaleApi,
   }),
 } as unknown as PaneApiRef<unknown>;
 
@@ -38,16 +35,9 @@ const createPane = (paneIndex: number) =>
   ({
     api: () => ({
       paneIndex: () => paneIndex,
+      priceScale: () => mockPriceScaleApi,
     }),
   }) as unknown as PaneApiRef<unknown>;
-
-const createSeriesWrapper = (seriesContext: ISeriesContext<unknown>) => {
-  const SeriesWrapper = ({ children }: { children: ReactNode }) => (
-    <SeriesContext.Provider value={seriesContext}>{children}</SeriesContext.Provider>
-  );
-
-  return SeriesWrapper;
-};
 
 const captureHookError = (callback: () => void) => {
   try {
@@ -395,40 +385,6 @@ describe("usePriceScale", () => {
     expect(mockPriceScaleFactory).not.toHaveBeenCalledWith(expect.any(String), 0);
   });
 
-  it("waits for the parent series before initializing", () => {
-    vi.mocked(useSafeContext).mockReturnValue({
-      isReady: true,
-      chartApiRef: mockChart,
-    });
-
-    vi.mocked(usePaneContext).mockReturnValue({
-      isPaneReady: true,
-      isInsidePane: true,
-      paneApiRef: mockPane,
-    });
-
-    const seriesContext: ISeriesContext<unknown> = {
-      seriesApiRef: {} as ISeriesContext<unknown>["seriesApiRef"],
-      isReady: false,
-    };
-
-    const { result, rerender } = renderHook(
-      () => usePriceScale({ id: "overlay", options: { autoScale: true } }),
-      { wrapper: createSeriesWrapper(seriesContext) }
-    );
-
-    expect(result.current.current.api()).toBeNull();
-    expect(mockPriceScaleFactory).not.toHaveBeenCalled();
-    expect(mockApplyOptions).not.toHaveBeenCalled();
-
-    seriesContext.isReady = true;
-    rerender();
-
-    expect(result.current.current.api()).toBe(mockPriceScaleApi);
-    expect(mockPriceScaleFactory).toHaveBeenCalledWith("overlay", 0);
-    expect(mockApplyOptions).toHaveBeenCalledWith({ autoScale: true });
-  });
-
   it("applies the latest options when the id changes", () => {
     vi.mocked(useSafeContext).mockReturnValue({
       isReady: true,
@@ -465,7 +421,7 @@ describe("usePriceScale", () => {
       isPaneReady: true,
       isInsidePane: true,
       paneApiRef: {
-        api: () => ({ paneIndex: () => paneIndex }),
+        api: () => ({ paneIndex: () => paneIndex, priceScale: () => mockPriceScaleApi }),
       } as unknown as PaneApiRef<unknown>,
     });
 
@@ -500,7 +456,10 @@ describe("usePriceScale", () => {
       isPaneReady: true,
       isInsidePane: true,
       paneApiRef: {
-        api: () => (paneIndex === undefined ? null : { paneIndex: () => paneIndex }),
+        api: () =>
+          paneIndex === undefined
+            ? null
+            : { paneIndex: () => paneIndex, priceScale: () => mockPriceScaleApi },
       } as unknown as PaneApiRef<unknown>,
     });
 
@@ -529,7 +488,7 @@ describe("usePriceScale", () => {
       isPaneReady: true,
       isInsidePane: true,
       paneApiRef: {
-        api: () => ({ paneIndex: () => paneIndex }),
+        api: () => ({ paneIndex: () => paneIndex, priceScale: () => mockPriceScaleApi }),
       } as unknown as PaneApiRef<unknown>,
     });
 
@@ -546,6 +505,28 @@ describe("usePriceScale", () => {
 
     expect(mockPriceScaleFactory).toHaveBeenLastCalledWith("right", 0);
     expect(mockApplyOptions).toHaveBeenLastCalledWith({ autoScale: false });
+  });
+
+  it("stays cleared when the id changes after clear()", () => {
+    vi.mocked(useSafeContext).mockReturnValue({
+      isReady: true,
+      chartApiRef: mockChart,
+    });
+
+    vi.mocked(usePaneContext).mockReturnValue({
+      isPaneReady: true,
+      isInsidePane: true,
+      paneApiRef: mockPane,
+    });
+
+    const { result, rerender } = renderHook(props => usePriceScale(props), {
+      initialProps: { id: "right" },
+    });
+
+    result.current.current.clear();
+    rerender({ id: "left" });
+
+    expect(result.current.current.api()).toBeNull();
   });
 
   it("clears the priceScale ref on unmount", () => {
