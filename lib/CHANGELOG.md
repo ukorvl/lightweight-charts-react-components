@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Deprecated
+- deprecate `setId()` on `PriceScaleApiRef`. It will be removed from the public ref type in the next major version, use the `id` prop of `PriceScale` instead
 
 ## [2.10.0] - 2027-01-01
 ### Deprecated

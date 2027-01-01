@@ -68,6 +68,9 @@ export type PriceScaleApiRef = {
   init: () => IPriceScaleApi | null;
   /**
    * Function to set the ID of the price scale.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Use the `id` prop
+   * instead: it overrides the value set here when `id` or `options` change.
    */
   setId: (id: string) => void;
   /**
