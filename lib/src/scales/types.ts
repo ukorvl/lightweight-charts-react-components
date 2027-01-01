@@ -21,6 +21,8 @@ type PriceScaleOptions = DeepPartial<PriceScaleNativeOptions>;
 export type TimeScaleApiRef<HorzScaleItem = Time> = {
   /**
    * Reference to the time scale API.
+   *
+   * @internal
    */
   _timeScale: ITimeScaleApi<HorzScaleItem> | null;
   /**
@@ -29,10 +31,16 @@ export type TimeScaleApiRef<HorzScaleItem = Time> = {
   api: () => ITimeScaleApi<HorzScaleItem> | null;
   /**
    * Function to initialize the time scale API.
+   *
+   * @deprecated Will be removed from the public type in the next major version. The chart owns this
+   * scale: change the React `key` of the chart to recreate it.
    */
   init: () => ITimeScaleApi<HorzScaleItem> | null;
   /**
    * Function to clear the time scale API.
+   *
+   * @deprecated Will be removed from the public type in the next major version. The chart owns this
+   * scale: change the React `key` of the chart to recreate it.
    */
   clear: () => void;
 };
@@ -43,6 +51,8 @@ export type TimeScaleApiRef<HorzScaleItem = Time> = {
 export type PriceScaleApiRef = {
   /**
    * Reference to the price scale API.
+   *
+   * @internal
    */
   _priceScale: IPriceScaleApi | null;
   /**
@@ -51,6 +61,9 @@ export type PriceScaleApiRef = {
   api: () => IPriceScaleApi | null;
   /**
    * Function to initialize the price scale API.
+   *
+   * @deprecated Will be removed from the public type in the next major version. The chart owns this
+   * scale: change the React `key` of the chart to recreate it.
    */
   init: () => IPriceScaleApi | null;
   /**
@@ -59,6 +72,9 @@ export type PriceScaleApiRef = {
   setId: (id: string) => void;
   /**
    * Function to clear the price scale API.
+   *
+   * @deprecated Will be removed from the public type in the next major version. The chart owns this
+   * scale: change the React `key` of the chart to recreate it.
    */
   clear: () => void;
 };

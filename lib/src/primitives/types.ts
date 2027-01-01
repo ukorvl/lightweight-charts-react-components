@@ -14,6 +14,8 @@ import type {
 type ReactivePrimitiveApiRef<TPrimitive> = {
   /**
    * Internal reference to the primitive API instance.
+   *
+   * @internal
    */
   _primitive: TPrimitive | null;
   /**
@@ -22,10 +24,16 @@ type ReactivePrimitiveApiRef<TPrimitive> = {
   api(): TPrimitive | null;
   /**
    * Function to initialize the primitive API instance.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   init(): TPrimitive | null;
   /**
    * Function to clear the primitive API instance.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   clear(): void;
 };

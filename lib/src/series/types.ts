@@ -107,6 +107,8 @@ export type SeriesTemplateProps<T extends SeriesType, HorzScaleItem = Time> = {
 export type SeriesApiRef<T extends SeriesType, HorzScaleItem = Time> = {
   /**
    * Internal reference to the series API instance.
+   *
+   * @internal
    */
   _series: ISeriesApi<T, HorzScaleItem> | null;
   /**
@@ -115,10 +117,16 @@ export type SeriesApiRef<T extends SeriesType, HorzScaleItem = Time> = {
   api: () => ISeriesApi<T, HorzScaleItem> | null;
   /**
    * Function to initialize the series API instance.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   init: () => ISeriesApi<T, HorzScaleItem> | null;
   /**
    * Function to clear the series API instance.
+   *
+   * @deprecated Will be removed from the public type in the next major version. Change the React `key`
+   * of the component to recreate it.
    */
   clear: () => void;
 };
