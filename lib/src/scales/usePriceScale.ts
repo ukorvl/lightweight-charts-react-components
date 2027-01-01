@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { emptyOptions } from "@/_shared/emptyOptions";
 import { BaseInternalError } from "@/_shared/InternalError";
 import { useLatestRef } from "@/_shared/useLatestRef";
@@ -13,12 +13,12 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
   const { isReady: chartIsReady, chartApiRef: chart } = useSafeContext(ChartContext);
   const { isInsidePane, isPaneReady, paneApiRef } = usePaneContext();
   const optionsRef = useLatestRef(options);
-  const latestIdRef = useLatestRef(id);
   const priceScaleIdRef = useRef(id);
   const paneIndexRef = useRef<number | undefined>(undefined);
   // Whether the current native scale has the latest options. A missing scale does not: when a
   // series creates it again, it starts with default options.
   const hasOptionsRef = useRef(false);
+  const [createdCount, setCreatedCount] = useState(0);
 
   function syncOptions() {
     const priceScaleApi = priceScaleApiRef.current.api();
@@ -119,10 +119,19 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
     if (!chartApi) return;
 
     return subscribePriceScaleUsage(chartApi, () => {
-      // A new `id` is bound in the effect below. Until then, `options` belong to the new scale.
-      if (latestIdRef.current === id) syncOptions();
+      if (!hasNativePriceScale(paneApiRef?.api(), priceScaleIdRef.current)) {
+        hasOptionsRef.current = false;
+      } else if (!hasOptionsRef.current) {
+        // Series call this from a layout effect, before Chart applies its own options and before a
+        // new `id` is bound. The effect below applies the options after both.
+        setCreatedCount(count => count + 1);
+      }
     });
-  }, [chartIsReady, id]);
+  }, [chartIsReady]);
+
+  useEffect(() => {
+    syncOptions();
+  }, [createdCount]);
 
   useLayoutEffect(() => {
     return () => {

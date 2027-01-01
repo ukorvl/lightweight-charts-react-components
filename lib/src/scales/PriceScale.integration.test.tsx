@@ -1,8 +1,8 @@
 import "vitest-canvas-mock";
 import { render } from "@testing-library/react";
-import { act, createRef, memo, useState } from "react";
+import { act, Component, createRef, memo, useState } from "react";
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Chart } from "@/chart";
 import type { ChartApiRef } from "@/chart/types";
 import { Pane } from "@/pane";
@@ -10,6 +10,7 @@ import { HistogramSeries, LineSeries } from "@/series";
 import { PriceScale } from "./PriceScale";
 import type { PriceScaleApiRef } from "./types";
 import type { IChartApi, Time } from "lightweight-charts";
+import type { ReactNode } from "react";
 
 // Renders a real lightweight-charts instance (development build, which throws on unknown
 // price scale ids) to cover the upstream lookup that the mocked unit tests cannot reach.
@@ -20,6 +21,19 @@ const data = [
 ];
 const chartOptions = { width: 400, height: 300 };
 const overlayOptions = { scaleMargins: { top: 0.8, bottom: 0 } };
+
+// React has no function component equivalent of an error boundary
+class ErrorBoundary extends Component<{ children: ReactNode; fallback: string }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
 
 describe("PriceScale with a real chart", () => {
   it("applies options to an overlay price scale declared inside its series", () => {
@@ -197,6 +211,7 @@ describe("PriceScale with a real chart", () => {
 
     type OverlayProps = {
       nested?: boolean;
+      inlineChartOptions?: boolean;
       showSeries?: boolean;
       showPriceScale?: boolean;
       seriesKey?: string;
@@ -208,6 +223,7 @@ describe("PriceScale with a real chart", () => {
       const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
       const Overlay = ({
         nested = false,
+        inlineChartOptions = false,
         showSeries = true,
         showPriceScale = true,
         seriesKey = "initial",
@@ -217,7 +233,17 @@ describe("PriceScale with a real chart", () => {
         const priceScale = showPriceScale && <PriceScale id="volume" options={options} />;
 
         return (
-          <Chart ref={chartRef} options={chartOptions}>
+          <Chart
+            ref={chartRef}
+            options={
+              inlineChartOptions
+                ? {
+                    ...chartOptions,
+                    overlayPriceScales: { scaleMargins: { top: 0.3, bottom: 0.1 } },
+                  }
+                : chartOptions
+            }
+          >
             <Pane>
               <LineSeries data={data} />
               {showSeries && (
@@ -231,34 +257,42 @@ describe("PriceScale with a real chart", () => {
         );
       };
       const { rerender } = render(<Overlay {...initialProps} />);
+      // Throws while the price scale does not exist, in every supported lightweight-charts version
+      const getPriceScale = () =>
+        chartRef.current!.api()!.panes()[0].priceScale("volume");
 
       return {
         update: (props: OverlayProps) =>
           rerender(<Overlay {...initialProps} {...props} />),
-        getMargins: () =>
-          chartRef.current!.api()!.priceScale("volume", 0).options().scaleMargins,
+        getPriceScale,
+        getMargins: () => getPriceScale().options().scaleMargins,
       };
     };
 
-    describe.each([
-      ["next to the series", false],
-      ["inside the series", true],
-    ])("and PriceScale is %s", (_label, nested) => {
+    describe.each<[string, OverlayProps]>([
+      ["next to the series", {}],
+      ["inside the series", { nested: true }],
+      ["next to the series, with inline Chart options", { inlineChartOptions: true }],
+      [
+        "inside the series, with inline Chart options",
+        { nested: true, inlineChartOptions: true },
+      ],
+    ])("and PriceScale is %s", (_label, initialProps) => {
       it.each<[string, OverlayProps]>([
         ["is hidden and shown", { showSeries: false }],
         ["moves to another price scale and back", { seriesOptions: rightOptions }],
       ])("keeps the options when the series %s", (_action, props) => {
-        const { update, getMargins } = renderOverlay({ nested });
+        const { update, getPriceScale, getMargins } = renderOverlay(initialProps);
 
         update(props);
-        expect(getMargins()).not.toEqual(overlayOptions.scaleMargins);
+        expect(getPriceScale).toThrow("Cannot find price scale");
 
         update({});
         expect(getMargins()).toEqual(overlayOptions.scaleMargins);
       });
 
       it("keeps the options when the series key changes", () => {
-        const { update, getMargins } = renderOverlay({ nested });
+        const { update, getMargins } = renderOverlay(initialProps);
 
         update({ seriesKey: "next" });
 
@@ -286,6 +320,34 @@ describe("PriceScale with a real chart", () => {
 
       expect(getMargins()).not.toEqual(overlayOptions.scaleMargins);
     });
+  });
+
+  it("throws on invalid options from PriceScale, not from the series that creates the price scale", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    // lightweight-charts requires both margins, although its types allow only one
+    const invalidOptions = { scaleMargins: { top: 0.8 } };
+    const App = ({ showSeries }: { showSeries: boolean }) => (
+      <Chart options={chartOptions}>
+        <Pane>
+          <LineSeries data={data} />
+          <ErrorBoundary fallback="series failed">
+            {showSeries && (
+              <HistogramSeries data={data} options={{ priceScaleId: "volume" }} />
+            )}
+          </ErrorBoundary>
+          <ErrorBoundary fallback="price scale failed">
+            <PriceScale id="volume" options={invalidOptions} />
+          </ErrorBoundary>
+        </Pane>
+      </Chart>
+    );
+
+    const { container, rerender } = render(<App showSeries={false} />);
+    rerender(<App showSeries />);
+    consoleError.mockRestore();
+
+    expect(container).toHaveTextContent("price scale failed");
+    expect(container).not.toHaveTextContent("series failed");
   });
 
   it("applies options when a series is added later without rerendering PriceScale", () => {

@@ -149,8 +149,9 @@ export type PriceScaleProps = {
    * The ID of the price scale: `"left"`, `"right"`, or a custom `priceScaleId` of a series in the same pane.
    *
    * A custom (overlay) price scale exists only while a series in the pane uses it. `options` are
-   * applied every time it is created, also when its last series is removed and added again.
-   * Changing `priceScaleId` imperatively with `series.applyOptions()` is not tracked.
+   * applied every time a series component creates it, also when its last series is removed and
+   * added again. Creating it imperatively, with `chart.addSeries()` or by changing `priceScaleId`
+   * in `series.applyOptions()`, is not tracked.
    */
   id: string;
 };
