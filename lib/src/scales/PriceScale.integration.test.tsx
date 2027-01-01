@@ -318,6 +318,48 @@ describe("PriceScale with a real chart", () => {
     );
   });
 
+  // Not wrapped in StrictMode: its extra remount recreates the series and hides this bug.
+  it.each([
+    ["is recreated with a new key", { seriesKey: "initial" }],
+    ["is added", { showSeries: false }],
+  ])(
+    "does not apply options of the next id to the previous price scale when its series %s in the same update",
+    (_action, initialSeries) => {
+      const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
+      const volumeOptions = { priceScaleId: "volume" };
+      const App = ({
+        id,
+        invertScale,
+        seriesKey = "next",
+        showSeries = true,
+      }: {
+        id: string;
+        invertScale: boolean;
+        seriesKey?: string;
+        showSeries?: boolean;
+      }) => (
+        <Chart ref={chartRef} options={chartOptions}>
+          <Pane>
+            <LineSeries data={data} />
+            {showSeries && (
+              <HistogramSeries key={seriesKey} data={data} options={volumeOptions} />
+            )}
+            <PriceScale id={id} options={{ invertScale }} />
+          </Pane>
+        </Chart>
+      );
+
+      const { rerender } = render(
+        <App id="volume" invertScale={false} {...initialSeries} />
+      );
+      rerender(<App id="right" invertScale />);
+
+      const chart = chartRef.current!.api()!;
+      expect(chart.priceScale("right", 0).options().invertScale).toBe(true);
+      expect(chart.priceScale("volume", 0).options().invertScale).toBe(false);
+    }
+  );
+
   it("does not reapply options while the price scale stays in use", () => {
     const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
     const imperativeMargins = { top: 0.4, bottom: 0.3 };

@@ -18,6 +18,7 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
   const { seriesApiRef: series, isReady: seriesIsReady } = useContext(SeriesContext);
   const isParentSeriesReady = series === null || seriesIsReady;
   const optionsRef = useLatestRef(options);
+  const latestIdRef = useLatestRef(id);
   const priceScaleIdRef = useRef(id);
   const paneIndexRef = useRef<number | undefined>(undefined);
   // Whether the current native scale has the latest options. A missing scale does not: when a
@@ -119,8 +120,11 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
     const chartApi = chart?.api();
     if (!chartApi) return;
 
-    return subscribePriceScaleUsage(chartApi, syncOptions);
-  }, [chartIsReady, isInsidePane, isPaneReady, isParentSeriesReady]);
+    return subscribePriceScaleUsage(chartApi, () => {
+      // A new `id` is bound in the effect below. Until then, `options` belong to the new scale.
+      if (latestIdRef.current === id) syncOptions();
+    });
+  }, [chartIsReady, isInsidePane, isPaneReady, isParentSeriesReady, id]);
 
   useLayoutEffect(() => {
     return () => {
