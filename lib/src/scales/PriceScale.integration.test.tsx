@@ -360,6 +360,27 @@ describe("PriceScale with a real chart", () => {
     }
   );
 
+  it("keeps its options when Chart options for the same price scale change in the same update", () => {
+    const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
+    const App = ({ width }: { width: number }) => (
+      <Chart
+        ref={chartRef}
+        options={{ width, height: 300, rightPriceScale: { invertScale: false } }}
+      >
+        <Pane>
+          <LineSeries data={data} />
+          <PriceScale id="right" options={{ invertScale: true }} />
+        </Pane>
+      </Chart>
+    );
+
+    const { rerender } = render(<App width={400} />);
+    rerender(<App width={500} />);
+
+    const chart = chartRef.current!.api()!;
+    expect(chart.priceScale("right", 0).options().invertScale).toBe(true);
+  });
+
   it("does not reapply options while the price scale stays in use", () => {
     const chartRef = createRef<ChartApiRef<Time, IChartApi>>();
     const imperativeMargins = { top: 0.4, bottom: 0.3 };

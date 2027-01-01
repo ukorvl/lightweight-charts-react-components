@@ -1,11 +1,10 @@
-import { useContext, useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { emptyOptions } from "@/_shared/emptyOptions";
 import { BaseInternalError } from "@/_shared/InternalError";
 import { useLatestRef } from "@/_shared/useLatestRef";
 import { useSafeContext } from "@/_shared/useSafeContext";
 import { ChartContext } from "@/chart/ChartContext";
 import { usePaneContext } from "@/pane/usePaneContext";
-import { SeriesContext } from "@/series/SeriesContext";
 import { subscribePriceScaleUsage } from "./priceScaleUsage";
 import type { PriceScaleProps, PriceScaleApiRef } from "./types";
 import type { IPaneApi, Time } from "lightweight-charts";
@@ -13,10 +12,6 @@ import type { IPaneApi, Time } from "lightweight-charts";
 export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) => {
   const { isReady: chartIsReady, chartApiRef: chart } = useSafeContext(ChartContext);
   const { isInsidePane, isPaneReady, paneApiRef } = usePaneContext();
-  // Custom (overlay) price scales exist only after a series that uses them is added,
-  // so a PriceScale nested inside a series waits for that series.
-  const { seriesApiRef: series, isReady: seriesIsReady } = useContext(SeriesContext);
-  const isParentSeriesReady = series === null || seriesIsReady;
   const optionsRef = useLatestRef(options);
   const latestIdRef = useLatestRef(id);
   const priceScaleIdRef = useRef(id);
@@ -96,7 +91,8 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
     },
   });
 
-  // Passive, so a series that switches to this custom priceScaleId while mounting it applies the switch first
+  // These effects are passive, so they run after the layout effect in which Chart applies its own
+  // options. Otherwise Chart options would override PriceScale options changed in the same update.
   useEffect(() => {
     if (!chartIsReady) return;
 
@@ -111,12 +107,14 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
       );
     }
 
-    if (!isPaneReady || !isParentSeriesReady) {
+    if (!isPaneReady) {
       return;
     }
 
     priceScaleApiRef.current.init();
+  }, [chartIsReady, isInsidePane, isPaneReady]);
 
+  useEffect(() => {
     const chartApi = chart?.api();
     if (!chartApi) return;
 
@@ -124,7 +122,7 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
       // A new `id` is bound in the effect below. Until then, `options` belong to the new scale.
       if (latestIdRef.current === id) syncOptions();
     });
-  }, [chartIsReady, isInsidePane, isPaneReady, isParentSeriesReady, id]);
+  }, [chartIsReady, id]);
 
   useLayoutEffect(() => {
     return () => {
@@ -132,8 +130,8 @@ export const usePriceScale = ({ options = emptyOptions, id }: PriceScaleProps) =
     };
   }, []);
 
-  // Passive, so it runs after a parent series applies a new custom priceScaleId. Rebinding on
-  // options updates reapplies them; api() also re-resolves the pane index if panes above shift.
+  // Rebinding on options updates reapplies them; api() also re-resolves the pane index if panes
+  // above shift.
   useEffect(() => {
     if (!chart) return;
 
@@ -149,8 +147,7 @@ const hasNativePriceScale = (
   id: string
 ) => {
   try {
-    paneApi?.priceScale(id);
-    return !!paneApi;
+    return !!paneApi?.priceScale(id);
   } catch {
     return false;
   }
