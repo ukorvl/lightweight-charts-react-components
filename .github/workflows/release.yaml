@@ -221,9 +221,50 @@ jobs:
           workspace: ${{ matrix.workspace }}
           should-post-result: "false"
 
+  # Builds the npm tarball with a read-only token. The build runs code from many dev dependencies,
+  # so it stays out of the release job, which can publish the package.
+  build-package:
+    name: Build package
+    needs: check-semver-tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Clone repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-dependencies
+        with:
+          setup-node: true
+
+      - name: Build
+        uses: ./.github/actions/build
+
+      - name: Run publint
+        working-directory: lib
+        run: npm run publint
+
+      - name: Pack npm package
+        working-directory: lib
+        run: |
+          mkdir "$RUNNER_TEMP/npm-package"
+          npm pack --pack-destination "$RUNNER_TEMP/npm-package"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/npm-package/*.tgz
+          if-no-files-found: "error"
+          retention-days: 30
+
   release:
     needs:
       - check-semver-tag
+      - build-package
       - validate-release-metadata
       - lint
       - test-lib
@@ -245,18 +286,23 @@ jobs:
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
+      # Only the jsr CLI is used from here. Install scripts are off, so no other dependency runs in this job.
       - name: Install dependencies
         uses: ./.github/actions/install-dependencies
         with:
           setup-node: true
 
-      - name: Build
-        uses: ./.github/actions/build
+      - name: Download npm package
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/npm-package
 
       - name: Create a new release
         uses: ./.github/actions/create-release
         with:
           tag: ${{ needs.check-semver-tag.outputs.tag_name }}
+          package-dir: ${{ runner.temp }}/npm-package
           dry-run: ${{ github.event.inputs['dry-run'] }}
 
   deploy:
