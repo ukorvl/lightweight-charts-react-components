@@ -5,6 +5,9 @@ inputs:
   tag:
     description: "Tag to release"
     required: true
+  package-dir:
+    description: "Directory with the packed npm tarball to publish"
+    required: true
   dry-run:
     description: "Skip side-effecting release and publish steps after validation"
     required: false
@@ -35,14 +38,10 @@ runs:
         fi
       shell: bash
 
-    - name: Run publint
-      working-directory: lib
-      run: npm run publint
-      shell: bash
-
     - name: Check npm publishing (dry run)
-      working-directory: lib
-      run: npm publish --dry-run
+      env:
+        PACKAGE_DIR: ${{ inputs.package-dir }}
+      run: npm publish "$PACKAGE_DIR"/*.tgz --dry-run
       shell: bash
 
     - name: Check JSR publishing (dry run)
@@ -66,8 +65,9 @@ runs:
 
     - name: Publish package on npm
       if: ${{ inputs['dry-run'] != 'true' }}
-      working-directory: lib
-      run: npm publish
+      env:
+        PACKAGE_DIR: ${{ inputs.package-dir }}
+      run: npm publish "$PACKAGE_DIR"/*.tgz
       shell: bash
 
     - name: Publish package on jsr

@@ -21,18 +21,23 @@ jobs:
     name: Publish preview package
     runs-on: ubuntu-latest
     steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.sha }}
 
       - name: Install dependencies
-        uses: ./.github/actions/install-dependencies
+        uses: $/.github/actions/install-dependencies
         with:
           setup-node: true
 
       - name: Build
-        uses: ./.github/actions/build
+        uses: $/.github/actions/build
 
       - name: Publish preview package
         run: npm exec -- pkg-pr-new publish ./lib --packageManager=npm

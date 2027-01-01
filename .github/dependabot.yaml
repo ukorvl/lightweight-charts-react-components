@@ -70,7 +70,10 @@ updates:
     labels:
       - "dependencies"
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # "/" covers only the workflows, composite actions have to be listed.
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "quarterly"
     cooldown:
@@ -78,5 +81,10 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        patterns:
+          - "*"
+        group-by: "dependency-name"
     labels:
       - "dependencies"
